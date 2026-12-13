@@ -1,7 +1,6 @@
 from pathlib import Path
 from typing import cast
 
-from inference_engine import ExportedGraphOptions
 from transformers import AutoProcessor, Owlv2Processor, OwlViTProcessor
 
 from ..backends.owl_vit import OwlTowers, OwlVersion
@@ -51,11 +50,10 @@ class DetectorExportLoader:
         processor: object = cast(object, AutoProcessor.from_pretrained(directory))
         if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
             raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
-        options: ExportedGraphOptions = settings.graph_options
         towers: OwlTowers = OwlTowers(
             processor=processor,
-            image_encoder=options.open(settings.runtime, settings.device, directory, manifest.image_encoder),
-            text_encoder=options.open(settings.runtime, settings.device, directory, manifest.text_encoder),
+            image_encoder=settings.open_graph(directory, manifest.image_encoder),
+            text_encoder=settings.open_graph(directory, manifest.text_encoder),
             text_token_limit=manifest.text_token_limit,
         )
         return OwlVersion(manifest.model_type).detector_class(settings, towers)
