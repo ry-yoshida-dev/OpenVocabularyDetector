@@ -3,6 +3,7 @@ from typing import ClassVar, cast
 
 import numpy as np
 import torch
+from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
 
@@ -11,7 +12,6 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import TorchRuntime
 from ...settings import DetectorSettings
 from .location_parser import LocationParser
 from .token_generator import TokenGenerator
@@ -50,7 +50,7 @@ class Florence2Detector(OpenVocabularyDetector):
             Florence-2 checkpoint, batching, device and thresholds.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings)
+        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
         self._processor: Florence2Processor = Florence2Processor.from_pretrained(settings.weights_path)
         self._model: Florence2ForConditionalGeneration = Florence2ForConditionalGeneration.from_pretrained(
             settings.weights_path

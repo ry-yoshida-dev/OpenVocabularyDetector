@@ -23,6 +23,7 @@ dependencies = [
     "torchvision",
     "transformers>=5.0",
     "geometry @ git+https://github.com/ry-yoshida-dev/Geometry.git",
+    "inference-engine @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git",
 ]
 
 [project.urls]

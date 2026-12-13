@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 import torch
+from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -15,7 +16,7 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction, TorchRuntime
+from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
 from .active_caption import ActiveCaption
 from .caption import GroundingCaption
@@ -49,7 +50,7 @@ class GroundingDetector[ModelT: GroundingDinoForObjectDetection | MMGroundingDin
             Checkpoint, batching, device and thresholds.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings)
+        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
         self._processor: GroundingDinoProcessor = GroundingDinoProcessor.from_pretrained(settings.weights_path)
         self._model: ModelT = self._load_model(settings.weights_path)
         self._runtime.prepare_model(self._model)

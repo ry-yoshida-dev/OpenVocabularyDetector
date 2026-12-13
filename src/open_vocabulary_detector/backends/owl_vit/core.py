@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from typing import ClassVar, cast
 
 import torch
+from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -20,7 +21,7 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt, VisualReference
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction, TorchRuntime
+from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
 from .box_query_selector import OwlBoxQuerySelector
 from .image_fitting import ImageFitting
@@ -54,7 +55,7 @@ class OwlDetector[
             Checkpoint, batching, device and thresholds.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings)
+        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
         self._processor: ProcessorT = self._load_processor(settings.weights_path)
         self._model: ModelT = self._load_model(settings.weights_path)
         self._runtime.prepare_model(self._model)

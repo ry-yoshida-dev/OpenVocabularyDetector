@@ -9,7 +9,7 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | Component | Description |
 | --------- | ----------- |
 | [detector.py](./detector.py) | `OpenVocabularyDetector`, the runtime-independent base with `detect` and `detect_images`. |
-| [runtime/](./runtime/README.md) | Execution of PyTorch-backed models. |
+| [runtime/](./runtime/README.md) | Runtime-independent handling of model outputs. |
 | [cache/](./cache/README.md) | Query embedding caches. |
 | [array_types.py](./array_types.py) | NumPy array aliases (`FloatArray`, `IntArray`, `BoolArray`). |
 | [settings.py](./settings.py) | `DetectorSettings`, everything needed to load and run a detector; `build()` loads it. |

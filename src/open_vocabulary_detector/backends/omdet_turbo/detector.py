@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 import torch
+from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import BatchEncoding, OmDetTurboForObjectDetection, OmDetTurboProcessor
 
@@ -9,7 +10,7 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction, TorchRuntime
+from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
 from .prompt_encoding import PromptEncoding
 
@@ -43,7 +44,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
             If ``timm``, which provides the vision backbone, is not installed.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings)
+        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
         self._processor: OmDetTurboProcessor = OmDetTurboProcessor.from_pretrained(settings.weights_path)
         self._model: OmDetTurboForObjectDetection = OmDetTurboForObjectDetection.from_pretrained(settings.weights_path)
         self._runtime.prepare_model(self._model)

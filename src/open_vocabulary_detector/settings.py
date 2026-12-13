@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .options import DetectionThresholds, DetectorBackend, Device
+from inference_engine import Device, Precision
+
+from .options import DetectionThresholds, DetectorBackend
 
 if TYPE_CHECKING:
     from .detector import OpenVocabularyDetector
@@ -27,8 +29,9 @@ class DetectorSettings:
         Number of images per forward pass.
     device : Device
         Device to run on.
-    is_half_precision_enabled : bool
-        Whether to run the model in float16; GPU only.
+    precision : Precision
+        Precision of the model weights and image inputs; ``float16`` is GPU only, and the Ultralytics backends
+        (``YOLO_WORLD``, ``YOLOE``) run in ``float32`` or ``float16`` only.
 
     Raises
     ------
@@ -41,7 +44,7 @@ class DetectorSettings:
     thresholds: DetectionThresholds
     batch_size: int = 8
     device: Device = Device.AUTO
-    is_half_precision_enabled: bool = False
+    precision: Precision = Precision.FLOAT32
 
     def __post_init__(self) -> None:
         if not self.weights_path.strip():

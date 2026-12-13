@@ -23,7 +23,7 @@ detector:
   weights_path: yoloe-26s-seg.pt
   batch_size: 16
   device: auto
-  is_half_precision_enabled: false
+  precision: float32
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

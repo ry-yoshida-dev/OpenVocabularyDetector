@@ -21,6 +21,7 @@ from open_vocabulary_detector import (
     DetectorSettings,
     Device,
     OpenVocabularyDetector,
+    Precision,
     Prompt,
     PromptQuery,
     TextQuery,
@@ -91,7 +92,7 @@ def main() -> None:
     parser.add_argument("--nms-iou-threshold", type=float, default=None)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--device", type=Device, choices=list(Device), default=Device.AUTO)
-    parser.add_argument("--half", action="store_true")
+    parser.add_argument("--precision", type=Precision, choices=list(Precision), default=Precision.FLOAT32)
     arguments: argparse.Namespace = parser.parse_args()
 
     image_directory: Path = arguments.image_directory
@@ -109,7 +110,7 @@ def main() -> None:
         ),
         batch_size=arguments.batch_size,
         device=arguments.device,
-        is_half_precision_enabled=arguments.half,
+        precision=arguments.precision,
     ).build()
     prompt: Prompt = parse_prompt(arguments.classes)
 

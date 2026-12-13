@@ -3,6 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import torch
+from inference_engine import Precision, TorchRuntime
 from PIL import Image
 from ultralytics.engine.model import Model
 from ultralytics.engine.results import Results
@@ -10,7 +11,6 @@ from ultralytics.engine.results import Results
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import TorchRuntime
 from ...settings import DetectorSettings
 
 
@@ -34,10 +34,20 @@ class UltralyticsDetector(OpenVocabularyDetector):
         Parameters
         ----------
         settings : DetectorSettings
-            Weights, batching, device and thresholds.
+            Weights, batching, device, precision and thresholds.
+
+        Raises
+        ------
+        ValueError
+            If ``settings.precision`` is ``BFLOAT16``, which Ultralytics prediction does not offer.
         """
+        if settings.precision is Precision.BFLOAT16:
+            raise ValueError("Ultralytics runs in float32 or float16 only; bfloat16 is not supported.")
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings)
+        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
+        self._quantize_bits: int | None = (
+            self.HALF_PRECISION_QUANTIZE_BITS if settings.precision is Precision.FLOAT16 else None
+        )
         self._active_prompt: Prompt | None = None
 
     @property
@@ -82,7 +92,7 @@ class UltralyticsDetector(OpenVocabularyDetector):
                 conf=self.thresholds.confidence_threshold,
                 iou=self.DISABLED_NMS_IOU_THRESHOLD if nms_iou_threshold is None else nms_iou_threshold,
                 device=self._runtime.device.type,
-                quantize=self.HALF_PRECISION_QUANTIZE_BITS if self.settings.is_half_precision_enabled else None,
+                quantize=self._quantize_bits,
                 agnostic_nms=False,
                 verbose=False,
             )
