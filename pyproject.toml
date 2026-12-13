@@ -49,7 +49,12 @@ pythonpath = ["src"]
 files = ["src", "tests"]
 strict = true
 mypy_path = "src"
-untyped_calls_exclude = ["ultralytics", "transformers.modeling_utils"]
+untyped_calls_exclude = [
+    "ultralytics",
+    "transformers.modeling_utils",
+    "transformers.models.owlvit.processing_owlvit",
+    "transformers.models.owlv2.processing_owlv2",
+]
 
 [[tool.mypy.overrides]]
 module = ["torchvision.*"]

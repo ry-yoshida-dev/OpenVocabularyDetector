@@ -1,12 +1,19 @@
 from typing import ClassVar
 
-from transformers import Owlv2ForObjectDetection, Owlv2Model, Owlv2Processor
+from transformers import (
+    Owlv2ForObjectDetection,
+    Owlv2Model,
+    Owlv2Processor,
+    OwlViTForObjectDetection,
+    OwlViTModel,
+    OwlViTProcessor,
+)
 
 from ..core import OwlDetector
 from ..image_fitting import ImageFitting
 
 
-class Owlv2Detector(OwlDetector[Owlv2ForObjectDetection, Owlv2Processor]):
+class Owlv2Detector(OwlDetector):
     """
     OWLv2 detector backed by ``transformers.Owlv2ForObjectDetection``.
 
@@ -16,11 +23,16 @@ class Owlv2Detector(OwlDetector[Owlv2ForObjectDetection, Owlv2Processor]):
 
     IMAGE_FITTING: ClassVar[ImageFitting] = ImageFitting.PAD_TO_SQUARE
 
-    def _load_processor(self, weights_path: str) -> Owlv2Processor:
+    @classmethod
+    def _load_processor(cls, weights_path: str) -> OwlViTProcessor | Owlv2Processor:
         return Owlv2Processor.from_pretrained(weights_path)
 
-    def _load_model(self, weights_path: str) -> Owlv2ForObjectDetection:
+    @classmethod
+    def _load_model(cls, weights_path: str) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
         return Owlv2ForObjectDetection.from_pretrained(weights_path)
 
-    def _text_encoder(self) -> Owlv2Model:
-        return self._model.owlv2
+    @staticmethod
+    def _backbone(model: OwlViTForObjectDetection | Owlv2ForObjectDetection) -> OwlViTModel | Owlv2Model:
+        if not isinstance(model, Owlv2ForObjectDetection):
+            raise TypeError(f"Owlv2Detector needs a Owlv2ForObjectDetection. got {type(model).__name__}")
+        return model.owlv2

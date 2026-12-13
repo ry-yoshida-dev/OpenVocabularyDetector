@@ -1,12 +1,14 @@
 from abc import abstractmethod
-from collections.abc import Sequence
-from typing import ClassVar, cast
+from collections.abc import Mapping, Sequence
+from typing import ClassVar
 
+import numpy as np
 import torch
-from inference_engine import TorchRuntime
+from inference_engine import Array, GraphRuntime, TorchRuntime
 from PIL import Image
 from transformers import (
     BatchEncoding,
+    BatchFeature,
     Owlv2ForObjectDetection,
     Owlv2Model,
     Owlv2Processor,
@@ -14,7 +16,6 @@ from transformers import (
     OwlViTModel,
     OwlViTProcessor,
 )
-from transformers.modeling_outputs import BaseModelOutputWithPooling
 
 from ...cache import QueryEmbeddingStore
 from ...detector import OpenVocabularyDetector
@@ -24,48 +25,79 @@ from ...result import DetectionResult, ImageSize
 from ...settings import DetectorSettings
 from ..query_prediction import QueryPrediction
 from .box_query_selector import OwlBoxQuerySelector
+from .image_encoder import OwlImageEncoder
 from .image_fitting import ImageFitting
+from .text_encoder import OwlTextEncoder
+from .tower_modules import OwlTowerModules
+from .towers import OwlTowers
 
 
-class OwlDetector[
-    ModelT: OwlViTForObjectDetection | Owlv2ForObjectDetection,
-    ProcessorT: OwlViTProcessor | Owlv2Processor,
-](OpenVocabularyDetector):
+class OwlDetector(OpenVocabularyDetector):
     """
-    Base of OWL-ViT and OWLv2 detectors backed by Hugging Face ``transformers``.
+    Base of OWL-ViT and OWLv2 detectors, running their image and text graphs with any runtime.
 
-    Text queries are embedded by the text encoder; visual queries by the patch embeddings that represent their
+    Text queries are embedded by the text graph; visual queries by the patch embeddings that represent their
     reference boxes (image-guided detection), averaged per query. Both kinds may be mixed in one prompt, even
-    within one class. Text embeddings are cached per phrase and reference embeddings per reference.
+    within one class. Text embeddings are cached per phrase and reference embeddings per reference. A patch scores
+    a query as the OWL class head does, by the cosine similarity of their embeddings shifted and scaled per patch.
 
-    Both versions share their heads and the ``OWL_VIT`` backend; subclasses choose the model and processor, expose
-    the text encoder and set ``IMAGE_FITTING``, since OWLv2 pads images to a square before resizing them.
+    Both versions share their heads and the ``OWL_VIT`` backend; subclasses load the model and processor of their
+    version and set ``IMAGE_FITTING``, since OWLv2 pads images to a square before resizing them.
     """
 
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.OWL_VIT
     IMAGE_FITTING: ClassVar[ImageFitting]
+    EPSILON: ClassVar[float] = 1e-6
 
-    def __init__(self, settings: DetectorSettings) -> None:
+    def __init__(self, settings: DetectorSettings, towers: OwlTowers | None = None) -> None:
         """
-        Load the processor and model.
+        Load the checkpoint with PyTorch, or take towers run by another runtime.
 
         Parameters
         ----------
         settings : DetectorSettings
-            Checkpoint, batching, device and thresholds.
+            Checkpoint, batching, device, precision and thresholds.
+        towers : OwlTowers | None
+            Towers to run; None loads the checkpoint of ``settings`` and runs it with PyTorch on its device and
+            precision.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
-        self._processor: ProcessorT = self._load_processor(settings.weights_path)
-        self._model: ModelT = self._load_model(settings.weights_path)
-        self._runtime.prepare_model(self._model)
-        self._text_token_limit: int = self._text_encoder().text_model.embeddings.position_embedding.num_embeddings
+        self._towers: OwlTowers = (
+            self.load_modules(settings.weights_path).to_towers(TorchRuntime(settings.device, settings.precision))
+            if towers is None
+            else towers
+        )
         self._query_embeddings: QueryEmbeddingStore = QueryEmbeddingStore(
             embed_texts=self._embed_texts, embed_references=self._embed_references
         )
 
+    @classmethod
+    def load_modules(cls, weights_path: str) -> OwlTowerModules:
+        """
+        Load the PyTorch modules of a checkpoint of this version.
+
+        Parameters
+        ----------
+        weights_path : str
+            Hugging Face Hub model id or local checkpoint directory.
+
+        Returns
+        -------
+        OwlTowerModules
+            Modules in float32 on the CPU.
+        """
+        model: OwlViTForObjectDetection | Owlv2ForObjectDetection = cls._load_model(weights_path)
+        backbone: OwlViTModel | Owlv2Model = cls._backbone(model)
+        return OwlTowerModules(
+            processor=cls._load_processor(weights_path),
+            image_encoder=OwlImageEncoder(model),
+            text_encoder=OwlTextEncoder(backbone),
+            text_token_limit=backbone.text_model.embeddings.position_embedding.num_embeddings,
+        )
+
+    @classmethod
     @abstractmethod
-    def _load_processor(self, weights_path: str) -> ProcessorT:
+    def _load_processor(cls, weights_path: str) -> OwlViTProcessor | Owlv2Processor:
         """
         Load the processor of the checkpoint.
 
@@ -76,12 +108,13 @@ class OwlDetector[
 
         Returns
         -------
-        ProcessorT
+        OwlViTProcessor | Owlv2Processor
             Loaded processor.
         """
 
+    @classmethod
     @abstractmethod
-    def _load_model(self, weights_path: str) -> ModelT:
+    def _load_model(cls, weights_path: str) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
         """
         Load the detection model of the checkpoint.
 
@@ -92,98 +125,110 @@ class OwlDetector[
 
         Returns
         -------
-        ModelT
+        OwlViTForObjectDetection | Owlv2ForObjectDetection
             Loaded model.
         """
 
+    @staticmethod
     @abstractmethod
-    def _text_encoder(self) -> OwlViTModel | Owlv2Model:
+    def _backbone(model: OwlViTForObjectDetection | Owlv2ForObjectDetection) -> OwlViTModel | Owlv2Model:
         """
-        CLIP backbone of the loaded model, whose text tower embeds text queries.
+        CLIP backbone of a detection model, whose text tower embeds text queries.
+
+        Parameters
+        ----------
+        model : OwlViTForObjectDetection | Owlv2ForObjectDetection
+            Loaded detection model.
 
         Returns
         -------
         OwlViTModel | Owlv2Model
-            Backbone of ``_model``.
+            Backbone of ``model``.
         """
 
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
-        feature_map, patch_features = self._extract_patch_features(images)
-        query_embeddings: torch.Tensor = self._query_embeddings.embed(prompt).to(patch_features)
-        with torch.inference_mode():
-            input_cxcywh: torch.Tensor = self._model.box_predictor(
-                self._typed_as_float_tensor(patch_features), self._typed_as_float_tensor(feature_map)
-            )
-            class_outputs = self._model.class_predictor(
-                self._typed_as_float_tensor(patch_features),
-                self._typed_as_float_tensor(query_embeddings.unsqueeze(0).expand(len(images), -1, -1)),
-                None,
-            )
-        logits: torch.Tensor = class_outputs[0]
-        prediction: QueryPrediction = QueryPrediction.from_probabilities(logits.float().sigmoid())
+        patches: dict[str, torch.Tensor] = self._encode_images(images)
+        logits: torch.Tensor = self._score(patches, self._query_embeddings.embed(prompt).float())
+        prediction: QueryPrediction = QueryPrediction.from_probabilities(logits.sigmoid())
         image_sizes: list[ImageSize] = [ImageSize.from_image(image) for image in images]
         return self._postprocess(
-            raw_detections=prediction.to_raw_detections(self.IMAGE_FITTING.boxes_to_image(input_cxcywh, image_sizes)),
+            raw_detections=prediction.to_raw_detections(
+                self.IMAGE_FITTING.boxes_to_image(patches["boxes"], image_sizes)
+            ),
             prompt=prompt,
             image_sizes=image_sizes,
         )
 
-    def _embed_texts(self, text_queries: Sequence[str]) -> list[torch.Tensor]:
-        encoding: BatchEncoding = self._processor.tokenizer(
-            list(text_queries),
-            padding="max_length",
-            max_length=self._text_token_limit,
-            return_tensors="pt",
+    def _score(self, patches: Mapping[str, torch.Tensor], query_embeddings: torch.Tensor) -> torch.Tensor:
+        """
+        Score every patch against every query as the OWL class head does.
+
+        Parameters
+        ----------
+        patches : Mapping[str, torch.Tensor]
+            Outputs of the image graph, shapes (B, N, D) and (B, N, 1).
+        query_embeddings : torch.Tensor
+            Unnormalized query embeddings, shape (Q, D).
+
+        Returns
+        -------
+        torch.Tensor
+            Logits, shape (B, N, Q).
+        """
+        similarities: torch.Tensor = torch.einsum(
+            "bpd,qd->bpq", self._normalized(patches["class_embeddings"]), self._normalized(query_embeddings)
         )
-        input_ids: torch.Tensor = encoding["input_ids"]
-        if input_ids.shape[1] > self._text_token_limit:
-            raise ValueError(
-                f"text queries must fit in {self._text_token_limit} tokens. got {input_ids.shape[1]} tokens"
-            )
-        with torch.inference_mode():
-            text_outputs: object = cast(
-                object,
-                self._text_encoder().get_text_features(
-                    input_ids=input_ids.to(self._runtime.device),
-                    attention_mask=encoding["attention_mask"].to(self._runtime.device),
-                ),
-            )
-        if not isinstance(text_outputs, BaseModelOutputWithPooling) or text_outputs.pooler_output is None:
-            raise RuntimeError(f"unexpected text encoder output: {type(text_outputs)}")
-        return list(text_outputs.pooler_output.float())
+        return (similarities + patches["logit_shift"]) * patches["logit_scale"]
+
+    @classmethod
+    def _normalized(cls, embeddings: torch.Tensor) -> torch.Tensor:
+        return embeddings / (embeddings.pow(2).sum(dim=-1, keepdim=True).sqrt() + cls.EPSILON)
+
+    def _embed_texts(self, text_queries: Sequence[str]) -> list[torch.Tensor]:
+        limit: int = self._towers.text_token_limit
+        encoding: BatchEncoding = self._towers.processor.tokenizer(
+            list(text_queries), padding="max_length", max_length=limit, return_tensors="np"
+        )
+        token_count: int = int(np.asarray(encoding["input_ids"]).shape[1])
+        if token_count > limit:
+            raise ValueError(f"text queries must fit in {limit} tokens. got {token_count} tokens")
+        embeddings: torch.Tensor = self._run(self._towers.text_encoder, encoding)["embeddings"]
+        return list(embeddings)
 
     def _embed_references(self, references: Sequence[VisualReference]) -> list[torch.Tensor]:
         return [self._embed_reference(reference) for reference in references]
 
     def _embed_reference(self, reference: VisualReference) -> torch.Tensor:
-        feature_map, patch_features = self._extract_patch_features([self._to_rgb(reference.image)])
-        with torch.inference_mode():
-            class_outputs: tuple[torch.Tensor, torch.Tensor] = cast(
-                tuple[torch.Tensor, torch.Tensor],
-                cast(object, self._model.class_predictor(self._typed_as_float_tensor(patch_features))),
-            )
-            predicted_cxcywh: torch.Tensor = self._model.box_predictor(
-                self._typed_as_float_tensor(patch_features), self._typed_as_float_tensor(feature_map)
-            )
+        patches: dict[str, torch.Tensor] = self._encode_images([self._to_rgb(reference.image)])
         return OwlBoxQuerySelector.select(
             target_xyxy=self.IMAGE_FITTING.boxes_to_input(
                 torch.from_numpy(reference.normalized_xyxy), ImageSize.from_image(reference.image)
             ),
-            predicted_cxcywh=predicted_cxcywh[0],
-            class_embeddings=class_outputs[1][0],
+            predicted_cxcywh=patches["boxes"][0],
+            class_embeddings=patches["class_embeddings"][0],
         )
 
-    def _extract_patch_features(self, images: Sequence[Image.Image]) -> tuple[torch.Tensor, torch.Tensor]:
-        image_inputs: BatchEncoding = self._processor.image_processor(images=list(images), return_tensors="pt")
-        pixel_values: torch.Tensor = self._runtime.to_model_input(image_inputs["pixel_values"])
-        with torch.inference_mode():
-            feature_map: torch.Tensor = self._model.image_embedder(
-                pixel_values=self._typed_as_float_tensor(pixel_values)
-            )[0]
-        batch_size, patch_rows, patch_columns, hidden_size = feature_map.shape
-        patch_features: torch.Tensor = feature_map.reshape(batch_size, patch_rows * patch_columns, hidden_size)
-        return feature_map, patch_features
+    def _encode_images(self, images: Sequence[Image.Image]) -> dict[str, torch.Tensor]:
+        features: BatchFeature = self._towers.processor.image_processor(images=list(images), return_tensors="np")
+        return self._run(self._towers.image_encoder, features)
 
     @staticmethod
-    def _typed_as_float_tensor(tensor: torch.Tensor) -> torch.FloatTensor:
-        return cast(torch.FloatTensor, tensor)
+    def _run(graph: GraphRuntime, features: Mapping[str, object]) -> dict[str, torch.Tensor]:
+        """
+        Run a graph on the arrays it declares out of a processor output.
+
+        Parameters
+        ----------
+        graph : GraphRuntime
+            Image or text graph.
+        features : Mapping[str, object]
+            Output of the image processor or tokenizer, as NumPy arrays.
+
+        Returns
+        -------
+        dict[str, torch.Tensor]
+            Every output of the graph in float32 on the CPU.
+        """
+        arrays: dict[str, Array] = {name: np.asarray(values) for name, values in features.items()}
+        outputs: dict[str, Array] = graph.run(graph.select_inputs(arrays))
+        return {name: torch.from_numpy(values.astype(np.float32)) for name, values in outputs.items()}

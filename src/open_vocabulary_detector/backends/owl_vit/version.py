@@ -3,6 +3,7 @@ from enum import StrEnum
 from ...detector import OpenVocabularyDetector
 from ...settings import DetectorSettings
 from ..checkpoint_config import CheckpointConfig
+from .core import OwlDetector
 from .detector import Owlv2Detector, OwlViTDetector
 
 
@@ -48,9 +49,25 @@ class OwlVersion(StrEnum):
             )
         return cls(model_type)
 
+    @property
+    def detector_class(self) -> type[OwlDetector]:
+        """
+        Detector of this version.
+
+        Returns
+        -------
+        type[OwlDetector]
+            ``OwlViTDetector`` or ``Owlv2Detector``.
+        """
+        match self:
+            case OwlVersion.V1:
+                return OwlViTDetector
+            case OwlVersion.V2:
+                return Owlv2Detector
+
     def build(self, settings: DetectorSettings) -> OpenVocabularyDetector:
         """
-        Load the detector of this version.
+        Load the detector of this version with PyTorch.
 
         Parameters
         ----------
@@ -62,8 +79,4 @@ class OwlVersion(StrEnum):
         OpenVocabularyDetector
             Loaded ``OwlViTDetector`` or ``Owlv2Detector``.
         """
-        match self:
-            case OwlVersion.V1:
-                return OwlViTDetector(settings)
-            case OwlVersion.V2:
-                return Owlv2Detector(settings)
+        return self.detector_class(settings)

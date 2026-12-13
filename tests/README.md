@@ -2,7 +2,7 @@
 
 ## Overview
 
-Unit tests that run without downloading model weights.
+Unit tests that run without downloading model weights; the OWL tests build tiny random OWL-ViT and OWLv2 checkpoints in [conftest.py](./conftest.py).
 
 ## Components
 
@@ -21,4 +21,5 @@ Unit tests that run without downloading model weights.
 | [test_separate_box_heads.py](./test_separate_box_heads.py) | MM-Grounding-DINO per-layer box heads kept or shared after loading, following the checkpoint. |
 | [test_omdet_prompt_encoding.py](./test_omdet_prompt_encoding.py) | OmDet-Turbo prompt encoding validation and reuse. |
 | [test_florence2_location_parser.py](./test_florence2_location_parser.py) | Florence-2 location tokens and polygons read into boxes. |
+| [test_owl_detector.py](./test_owl_detector.py) | OWL-ViT and OWLv2 text queries scoring as the `transformers` detection models, visual queries averaging their references and mixing with text. |
 | [test_query_embedding_store.py](./test_query_embedding_store.py) | Query embeddings cached per text query and per visual reference, averaging of the references of a visual query, mixed query order, and release of unused references. |
