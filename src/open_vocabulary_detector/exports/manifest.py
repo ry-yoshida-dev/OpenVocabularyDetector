@@ -1,9 +1,8 @@
-import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, cast
+from typing import ClassVar
 
-from inference_engine import RuntimeKind
+from inference_engine import ExportManifestFile, RuntimeKind
 
 from ..options import DetectorBackend
 
@@ -37,7 +36,7 @@ class DetectorExportManifest:
     """
 
     MANIFEST_FILE: ClassVar[str] = "detector_export.json"
-    TRITON_REPOSITORY_DIRECTORY: ClassVar[str] = "model_repository"
+    TRITON_REPOSITORY_DIRECTORY: ClassVar[str] = ExportManifestFile.TRITON_REPOSITORY_DIRECTORY
 
     backend: DetectorBackend
     model_type: str
@@ -50,10 +49,9 @@ class DetectorExportManifest:
     def __post_init__(self) -> None:
         if self.text_token_limit <= 0:
             raise ValueError(f"text_token_limit must be positive. got {self.text_token_limit}")
-        if self.runtime is RuntimeKind.PYTORCH:
-            raise ValueError(f"an export holds graphs for ONNX Runtime or Triton. got {self.runtime}")
-        if not self.image_encoder.strip() or not self.text_encoder.strip():
-            raise ValueError("image_encoder and text_encoder must not be blank.")
+        ExportManifestFile.require_graphs(
+            self.runtime, {"image_encoder": self.image_encoder, "text_encoder": self.text_encoder}
+        )
 
     @classmethod
     def read(cls, directory: Path) -> "DetectorExportManifest":
@@ -81,21 +79,15 @@ class DetectorExportManifest:
         ValueError
             If an enum value is unknown or a value is invalid.
         """
-        path: Path = directory / cls.MANIFEST_FILE
-        if not path.is_file():
-            raise FileNotFoundError(f"{directory} is not a detector export: {cls.MANIFEST_FILE} is missing.")
-        document: object = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(document, dict):
-            raise TypeError(f"{path} must hold a JSON object.")
-        values: dict[str, object] = cast(dict[str, object], document)
+        document: ExportManifestFile = ExportManifestFile.read(directory, cls.MANIFEST_FILE, "detector")
         return cls(
-            backend=DetectorBackend(cls._typed(values, "backend", str)),
-            model_type=cls._typed(values, "model_type", str),
-            text_token_limit=cls._typed(values, "text_token_limit", int),
-            source_weights_path=cls._typed(values, "source_weights_path", str),
-            runtime=RuntimeKind(cls._typed(values, "runtime", str)),
-            image_encoder=cls._typed(values, "image_encoder", str),
-            text_encoder=cls._typed(values, "text_encoder", str),
+            backend=document.enum("backend", DetectorBackend),
+            model_type=document.string("model_type"),
+            text_token_limit=document.integer("text_token_limit"),
+            source_weights_path=document.string("source_weights_path"),
+            runtime=document.enum("runtime", RuntimeKind),
+            image_encoder=document.string("image_encoder"),
+            text_encoder=document.string("text_encoder"),
         )
 
     def write(self, directory: Path) -> None:
@@ -107,13 +99,4 @@ class DetectorExportManifest:
         directory : Path
             Existing export directory.
         """
-        (directory / self.MANIFEST_FILE).write_text(json.dumps(asdict(self), indent=2) + "\n", encoding="utf-8")
-
-    @staticmethod
-    def _typed[ValueT](values: dict[str, object], key: str, value_type: type[ValueT]) -> ValueT:
-        if key not in values:
-            raise KeyError(f"the detector export manifest lacks {key!r}.")
-        value: object = values[key]
-        if not isinstance(value, value_type) or isinstance(value, bool):
-            raise TypeError(f"{key} must be {value_type}. got {value!r}")
-        return value
+        ExportManifestFile.write(directory, self.MANIFEST_FILE, self)
