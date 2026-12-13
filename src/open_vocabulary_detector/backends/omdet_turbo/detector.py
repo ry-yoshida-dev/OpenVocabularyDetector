@@ -10,8 +10,8 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
+from ..query_prediction import QueryPrediction
 from .prompt_encoding import PromptEncoding
 
 

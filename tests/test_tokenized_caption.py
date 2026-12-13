@@ -3,7 +3,7 @@ import torch
 from transformers import BatchEncoding
 
 from open_vocabulary_detector.backends.grounding_dino import GroundingCaption, TokenizedCaption
-from open_vocabulary_detector.runtime import QueryPrediction
+from open_vocabulary_detector.backends.query_prediction import QueryPrediction
 
 
 def build_tokenized_caption() -> TokenizedCaption:

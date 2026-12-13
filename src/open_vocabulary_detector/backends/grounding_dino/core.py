@@ -16,8 +16,8 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
+from ..query_prediction import QueryPrediction
 from .active_caption import ActiveCaption
 from .caption import GroundingCaption
 from .tokenized_caption import TokenizedCaption

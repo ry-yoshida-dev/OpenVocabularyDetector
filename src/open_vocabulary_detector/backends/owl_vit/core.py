@@ -21,8 +21,8 @@ from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt, VisualReference
 from ...result import DetectionResult, ImageSize
-from ...runtime import QueryPrediction
 from ...settings import DetectorSettings
+from ..query_prediction import QueryPrediction
 from .box_query_selector import OwlBoxQuerySelector
 from .image_fitting import ImageFitting
 
