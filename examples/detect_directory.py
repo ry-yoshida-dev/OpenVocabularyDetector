@@ -6,7 +6,8 @@ Usage
 python examples/detect_directory.py IMAGE_DIR --backend yoloe --weights yoloe-26s-seg.pt --classes person bus
 
 A class written as ``name:query,query`` (e.g. ``car:car,suv,taxi``) is queried by each phrase and reported as ``name``.
-A class given in several arguments collects the queries of every one.
+A class given in several arguments collects the queries of every one. ``--runtime onnx`` or ``--runtime triton`` runs
+an export directory (``--weights``) written by ``DetectorSettings.export_onnx`` or ``DetectorSettings.export_triton``.
 """
 
 import argparse
@@ -20,11 +21,14 @@ from open_vocabulary_detector import (
     DetectorBackend,
     DetectorSettings,
     Device,
+    OnnxExecutionProvider,
     OpenVocabularyDetector,
     Precision,
     Prompt,
     PromptQuery,
+    RuntimeKind,
     TextQuery,
+    TritonProtocol,
     VisualQuery,
 )
 
@@ -93,6 +97,19 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--device", type=Device, choices=list(Device), default=Device.AUTO)
     parser.add_argument("--precision", type=Precision, choices=list(Precision), default=Precision.FLOAT32)
+    parser.add_argument("--runtime", type=RuntimeKind, choices=list(RuntimeKind), default=RuntimeKind.PYTORCH)
+    parser.add_argument(
+        "--onnx-providers",
+        type=OnnxExecutionProvider,
+        choices=list(OnnxExecutionProvider),
+        nargs="+",
+        default=[],
+        help="ONNX Runtime providers in priority order; none picks them from --device",
+    )
+    parser.add_argument("--triton-url", default="localhost:8000", help="host:port of the Triton server")
+    parser.add_argument(
+        "--triton-protocol", type=TritonProtocol, choices=list(TritonProtocol), default=TritonProtocol.HTTP
+    )
     arguments: argparse.Namespace = parser.parse_args()
 
     image_directory: Path = arguments.image_directory
@@ -111,6 +128,10 @@ def main() -> None:
         batch_size=arguments.batch_size,
         device=arguments.device,
         precision=arguments.precision,
+        runtime=arguments.runtime,
+        onnx_providers=tuple(arguments.onnx_providers),
+        triton_url=arguments.triton_url,
+        triton_protocol=arguments.triton_protocol,
     ).build()
     prompt: Prompt = parse_prompt(arguments.classes)
 

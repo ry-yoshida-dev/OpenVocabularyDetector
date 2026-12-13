@@ -1,4 +1,11 @@
-from inference_engine import Device, Precision
+from inference_engine import (
+    Device,
+    OnnxExecutionProvider,
+    Precision,
+    RuntimeKind,
+    TritonModelConfig,
+    TritonProtocol,
+)
 
 from .detector import OpenVocabularyDetector
 from .options import DetectionThresholds, DetectorBackend
@@ -14,12 +21,16 @@ __all__ = [
     "DetectorSettings",
     "Device",
     "ImageSize",
+    "OnnxExecutionProvider",
     "OpenVocabularyDetector",
     "Precision",
     "Prompt",
     "PromptKind",
     "PromptQuery",
+    "RuntimeKind",
     "TextQuery",
+    "TritonModelConfig",
+    "TritonProtocol",
     "VisualQuery",
     "VisualReference",
 ]

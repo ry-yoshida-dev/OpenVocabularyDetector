@@ -24,6 +24,10 @@ detector:
   batch_size: 16
   device: auto
   precision: float32
+  runtime: pytorch
+  onnx_providers: []
+  triton_url: localhost:8000
+  triton_protocol: http
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

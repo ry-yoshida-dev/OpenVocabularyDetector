@@ -13,7 +13,7 @@
 | `yolo_world` | YOLO-World | Ultralytics (optional, AGPL-3.0) | yes | - | `s`, `m`, `l`, `x` |
 | `yoloe` | YOLOE | Ultralytics (optional, AGPL-3.0) | yes | yes | `26n` ... `26x`, `11s` ... `11l`, `v8s` ... `v8l` |
 
-Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
+OWL-ViT and OWLv2 also run on ONNX Runtime after `DetectorSettings.export_onnx`, or on a Triton Inference Server after `DetectorSettings.export_triton`, with the same detector code and results. Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
 
 ## Installation
 
@@ -26,6 +26,8 @@ OmDet-Turbo needs `timm`, and YOLO-World and YOLOE need Ultralytics, which is li
 ```bash
 pip install ".[omdet-turbo]"
 pip install ".[ultralytics]"
+pip install ".[onnx]"  # ONNX export and ONNX Runtime; use onnxruntime-gpu instead of onnxruntime for CUDA and TensorRT
+pip install ".[onnx,triton]"  # also the Triton Inference Server client
 ```
 
 ## Usage
@@ -63,6 +65,42 @@ from open_vocabulary_detector import Prompt, TextQuery, VisualQuery, VisualRefer
 van_references = (VisualReference(image=van_image_1, boxes=boxes_1), VisualReference(image=van_image_2, boxes=boxes_2))
 prompt = Prompt({"car": (TextQuery("car"), TextQuery("suv"), VisualQuery(van_references))})
 result = detector.detect(image, prompt)
+```
+
+Export OWL-ViT or OWLv2 to ONNX once, then run it with ONNX Runtime; text and visual queries work as before:
+
+```python
+import dataclasses
+from pathlib import Path
+
+from open_vocabulary_detector import OnnxExecutionProvider, RuntimeKind
+
+settings.export_onnx(Path("exports/owlv2"))
+detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
+
+# TensorRT through ONNX Runtime, falling back to CUDA and the CPU
+detector = dataclasses.replace(
+    settings,
+    weights_path="exports/owlv2",
+    runtime=RuntimeKind.ONNX,
+    onnx_providers=(OnnxExecutionProvider.TENSORRT, OnnxExecutionProvider.CUDA, OnnxExecutionProvider.CPU),
+).build()
+```
+
+Or export it as a Triton model repository, serve it, and detect through the server; the export directory keeps the processor the client needs:
+
+```python
+from open_vocabulary_detector import Precision, TritonModelConfig, TritonProtocol
+
+settings.export_triton(Path("exports/owlv2_triton"), "owlv2", TritonModelConfig(tensorrt_precision=Precision.FLOAT16))
+# tritonserver --model-repository=exports/owlv2_triton/model_repository
+detector = dataclasses.replace(
+    settings,
+    weights_path="exports/owlv2_triton",
+    runtime=RuntimeKind.TRITON,
+    triton_url="localhost:8001",
+    triton_protocol=TritonProtocol.GRPC,
+).build()
 ```
 
 See [examples/](examples/README.md) for a command-line script over a directory.

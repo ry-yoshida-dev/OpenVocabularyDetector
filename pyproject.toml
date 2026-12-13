@@ -33,7 +33,9 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.80", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-dev = ["pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
+onnx = ["inference-engine[onnx] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git"]
+triton = ["inference-engine[triton] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git"]
+dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -52,6 +54,7 @@ mypy_path = "src"
 untyped_calls_exclude = [
     "ultralytics",
     "transformers.modeling_utils",
+    "transformers.models.auto.processing_auto",
     "transformers.models.owlvit.processing_owlvit",
     "transformers.models.owlv2.processing_owlv2",
 ]

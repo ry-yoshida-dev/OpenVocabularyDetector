@@ -22,4 +22,5 @@ Unit tests that run without downloading model weights; the OWL tests build tiny 
 | [test_omdet_prompt_encoding.py](./test_omdet_prompt_encoding.py) | OmDet-Turbo prompt encoding validation and reuse. |
 | [test_florence2_location_parser.py](./test_florence2_location_parser.py) | Florence-2 location tokens and polygons read into boxes. |
 | [test_owl_detector.py](./test_owl_detector.py) | OWL-ViT and OWLv2 text queries scoring as the `transformers` detection models, visual queries averaging their references and mixing with text. |
+| [test_owl_export.py](./test_owl_export.py) | ONNX and Triton exports of both versions: files, manifest, detections matching PyTorch with ONNX Runtime and with `InProcessTritonServer` over HTTP and gRPC, serving options, runtime and backend mismatches, rejected exports and settings. |
 | [test_query_embedding_store.py](./test_query_embedding_store.py) | Query embeddings cached per text query and per visual reference, averaging of the references of a visual query, mixed query order, and release of unused references. |
