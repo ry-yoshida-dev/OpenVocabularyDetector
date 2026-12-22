@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 from geometry import Box2DFormat, Boxes2D
 from PIL import Image
-
-from ..array_types import FloatArray
 
 
 @dataclass(frozen=True, eq=False)
@@ -36,30 +35,30 @@ class VisualReference:
         if self.boxes.box_format is not Box2DFormat.XYXY:
             raise ValueError(f"boxes must be in XYXY format. got {self.boxes.box_format}")
         width, height = self.image.size
-        xyxy: FloatArray = self.xyxy
+        xyxy: Float64Array = self.xyxy
         if bool(((xyxy[:, :2] < 0).any()) or (xyxy[:, 2] > width).any() or (xyxy[:, 3] > height).any()):
             raise ValueError(f"boxes must lie inside the {width}x{height} image. got {xyxy.tolist()}")
 
     @property
-    def xyxy(self) -> FloatArray:
+    def xyxy(self) -> Float64Array:
         """
         Boxes as a plain array.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Absolute XYXY pixel boxes, shape (N, 4).
         """
         return np.asarray(self.boxes.value, dtype=np.float64).reshape(-1, 4)
 
     @property
-    def normalized_xyxy(self) -> FloatArray:
+    def normalized_xyxy(self) -> Float64Array:
         """
         Boxes relative to the image size.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             XYXY boxes in ``[0, 1]``, shape (N, 4).
         """
         width, height = self.image.size

@@ -2,8 +2,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import InitVar, dataclass, field
 
 import numpy as np
+from array_type import Int64Array
 
-from ..array_types import IntArray
 from .kind import PromptKind
 from .queries import PromptQuery, TextQuery, VisualQuery
 from .visual_reference import VisualReference
@@ -154,21 +154,21 @@ class Prompt:
             for query, class_id in zip(self.queries, self.query_class_ids, strict=True)
         )
 
-    def class_ids_of(self, query_ids: IntArray) -> IntArray:
+    def class_ids_of(self, query_ids: Int64Array) -> Int64Array:
         """
         Class of each query id.
 
         Parameters
         ----------
-        query_ids : IntArray
+        query_ids : Int64Array
             Indices into ``queries``, any shape.
 
         Returns
         -------
-        IntArray
+        Int64Array
             Class ids, same shape as ``query_ids``.
         """
-        query_class_ids: IntArray = np.array(self.query_class_ids, dtype=np.int64)
+        query_class_ids: Int64Array = np.array(self.query_class_ids, dtype=np.int64)
         return query_class_ids[np.asarray(query_ids, dtype=np.int64)]
 
     def _query_name(self, query: PromptQuery, class_id: int) -> str:

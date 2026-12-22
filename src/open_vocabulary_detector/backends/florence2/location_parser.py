@@ -2,8 +2,7 @@ import re
 from typing import ClassVar
 
 import numpy as np
-
-from ...array_types import FloatArray
+from array_type import Float64Array
 
 
 class LocationParser:
@@ -22,7 +21,7 @@ class LocationParser:
     LOCATION_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"<loc_(\d+)>")
 
     @classmethod
-    def parse(cls, generated_text: str) -> FloatArray:
+    def parse(cls, generated_text: str) -> Float64Array:
         """
         Extract every box of a generated answer.
 
@@ -33,10 +32,10 @@ class LocationParser:
 
         Returns
         -------
-        FloatArray
+        Float64Array
             XYXY boxes relative to the image size, shape (N, 4).
         """
-        bins: FloatArray = np.array(
+        bins: Float64Array = np.array(
             [bounds for match in cls.REGION_PATTERN.finditer(generated_text) if (bounds := cls._region_bounds(match))],
             dtype=np.float64,
         )

@@ -2,9 +2,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, Float64Array, Int64Array
 from geometry import BboxCalculator, Box2D, Box2dConverter, Box2DFormat, Boxes2D
 
-from ..array_types import BoolArray, FloatArray, IntArray
 from ..prompt import Prompt
 from .detection import Detection
 from .image_size import ImageSize
@@ -22,9 +22,9 @@ class DetectionResult:
     ----------
     boxes : Boxes2D
         Bounding boxes in absolute XYXY pixel coordinates, shape (N, 4).
-    confidences : FloatArray
+    confidences : Float64Array
         Confidence of each detection in ``[0, 1]``, shape (N,).
-    query_ids : IntArray
+    query_ids : Int64Array
         Matched query of each detection, indexing ``prompt.queries``, shape (N,).
     prompt : Prompt
         Prompt whose queries were scored.
@@ -38,8 +38,8 @@ class DetectionResult:
     """
 
     boxes: Boxes2D
-    confidences: FloatArray
-    query_ids: IntArray
+    confidences: Float64Array
+    query_ids: Int64Array
     prompt: Prompt
     image_size: ImageSize
 
@@ -58,9 +58,9 @@ class DetectionResult:
     @classmethod
     def from_xyxy(
         cls,
-        xyxy: FloatArray,
-        confidences: FloatArray,
-        query_ids: IntArray,
+        xyxy: Float64Array,
+        confidences: Float64Array,
+        query_ids: Int64Array,
         prompt: Prompt,
         image_size: ImageSize,
     ) -> "DetectionResult":
@@ -72,11 +72,11 @@ class DetectionResult:
 
         Parameters
         ----------
-        xyxy : FloatArray
+        xyxy : Float64Array
             Absolute pixel boxes, shape (N, 4).
-        confidences : FloatArray
+        confidences : Float64Array
             Confidence of each detection in ``[0, 1]``, shape (N,).
-        query_ids : IntArray
+        query_ids : Int64Array
             Matched query of each detection, indexing ``prompt.queries``, shape (N,).
         prompt : Prompt
             Prompt whose queries were scored.
@@ -88,7 +88,7 @@ class DetectionResult:
         DetectionResult
             Sanitized detections.
         """
-        boxes_xyxy: FloatArray = np.asarray(xyxy, dtype=np.float64).reshape(-1, 4).copy()
+        boxes_xyxy: Float64Array = np.asarray(xyxy, dtype=np.float64).reshape(-1, 4).copy()
         boxes_xyxy[:, [0, 2]] = boxes_xyxy[:, [0, 2]].clip(0.0, float(image_size.width))
         boxes_xyxy[:, [1, 3]] = boxes_xyxy[:, [1, 3]].clip(0.0, float(image_size.height))
         is_valid: BoolArray = (boxes_xyxy[:, 2] > boxes_xyxy[:, 0]) & (boxes_xyxy[:, 3] > boxes_xyxy[:, 1])
@@ -103,9 +103,9 @@ class DetectionResult:
     @classmethod
     def from_normalized_cxcywh(
         cls,
-        normalized_cxcywh: FloatArray,
-        confidences: FloatArray,
-        query_ids: IntArray,
+        normalized_cxcywh: Float64Array,
+        confidences: Float64Array,
+        query_ids: Int64Array,
         prompt: Prompt,
         image_size: ImageSize,
     ) -> "DetectionResult":
@@ -114,11 +114,11 @@ class DetectionResult:
 
         Parameters
         ----------
-        normalized_cxcywh : FloatArray
+        normalized_cxcywh : Float64Array
             Boxes as (cx, cy, w, h) relative to the image size, shape (N, 4).
-        confidences : FloatArray
+        confidences : Float64Array
             Confidence of each detection in ``[0, 1]``, shape (N,).
-        query_ids : IntArray
+        query_ids : Int64Array
             Matched query of each detection, indexing ``prompt.queries``, shape (N,).
         prompt : Prompt
             Prompt whose queries were scored.
@@ -130,11 +130,11 @@ class DetectionResult:
         DetectionResult
             Detections in absolute XYXY pixel coordinates.
         """
-        scale: FloatArray = np.array(
+        scale: Float64Array = np.array(
             [image_size.width, image_size.height, image_size.width, image_size.height], dtype=np.float64
         )
-        absolute_cxcywh: FloatArray = np.asarray(normalized_cxcywh, dtype=np.float64).reshape(-1, 4) * scale
-        xyxy: FloatArray = np.asarray(
+        absolute_cxcywh: Float64Array = np.asarray(normalized_cxcywh, dtype=np.float64).reshape(-1, 4) * scale
+        xyxy: Float64Array = np.asarray(
             Box2dConverter.convert_format(absolute_cxcywh, Box2DFormat.CXCYWH, Box2DFormat.XYXY), dtype=np.float64
         )
         return cls.from_xyxy(
@@ -167,13 +167,13 @@ class DetectionResult:
         )
 
     @property
-    def xyxy(self) -> FloatArray:
+    def xyxy(self) -> Float64Array:
         """
         Boxes as a plain array.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Absolute XYXY pixel boxes, shape (N, 4).
         """
         return np.asarray(self.boxes.value, dtype=np.float64)
@@ -191,13 +191,13 @@ class DetectionResult:
         return self.prompt.class_names
 
     @property
-    def class_ids(self) -> IntArray:
+    def class_ids(self) -> Int64Array:
         """
         Output class of each detection, i.e. the class of its matched query.
 
         Returns
         -------
-        IntArray
+        Int64Array
             Indices into ``class_names``, shape (N,).
         """
         return self.prompt.class_ids_of(self.query_ids)
@@ -206,7 +206,7 @@ class DetectionResult:
         return len(self.boxes)
 
     def __iter__(self) -> Iterator[Detection]:
-        xyxy: FloatArray = self.xyxy
+        xyxy: Float64Array = self.xyxy
         for index in range(len(self)):
             query_id: int = int(self.query_ids[index])
             class_id: int = self.prompt.query_class_ids[query_id]
@@ -218,13 +218,13 @@ class DetectionResult:
                 matched_query=self.prompt.queries[query_id],
             )
 
-    def select(self, indices: BoolArray | IntArray) -> "DetectionResult":
+    def select(self, indices: BoolArray | Int64Array) -> "DetectionResult":
         """
         Keep a subset of detections.
 
         Parameters
         ----------
-        indices : BoolArray | IntArray
+        indices : BoolArray | Int64Array
             Boolean mask of shape (N,) or integer indices.
 
         Returns
@@ -265,7 +265,7 @@ class DetectionResult:
         DetectionResult
             Sorted detections.
         """
-        order: IntArray = np.argsort(-self.confidences, kind="stable").astype(np.int64)
+        order: Int64Array = np.argsort(-self.confidences, kind="stable").astype(np.int64)
         return self.select(order)
 
     def non_maximum_suppression(self, iou_threshold: float, is_class_agnostic: bool = False) -> "DetectionResult":
@@ -294,9 +294,9 @@ class DetectionResult:
             raise ValueError(f"iou_threshold must be in [0, 1]. got {iou_threshold}")
         if not len(self):
             return self
-        overlaps: FloatArray = np.asarray(BboxCalculator.compute_iou(self.xyxy, self.xyxy), dtype=np.float64)
+        overlaps: Float64Array = np.asarray(BboxCalculator.compute_iou(self.xyxy, self.xyxy), dtype=np.float64)
         if not is_class_agnostic:
-            class_ids: IntArray = self.class_ids
+            class_ids: Int64Array = self.class_ids
             is_same_class: BoolArray = class_ids[:, None] == class_ids[None, :]
             overlaps = np.where(is_same_class, overlaps, 0.0)
         is_suppressed: BoolArray = np.zeros(len(self), dtype=np.bool_)

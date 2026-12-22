@@ -2,9 +2,9 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from typing import ClassVar
 
+from array_type import BoolArray
 from PIL import Image
 
-from .array_types import BoolArray
 from .options import DetectionThresholds, DetectorBackend
 from .prompt import Prompt, PromptKind
 from .result import DetectionResult, ImageSize, RawDetections

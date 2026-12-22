@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ..array_types import FloatArray, IntArray
+from array_type import Float64Array, Int64Array
 
 
 @dataclass(frozen=True, eq=False)
@@ -10,11 +10,11 @@ class RawDetections:
 
     Attributes
     ----------
-    normalized_cxcywh : FloatArray
+    normalized_cxcywh : Float64Array
         Predicted boxes as (cx, cy, w, h) relative to the image size, shape (B, N, 4).
-    confidences : FloatArray
+    confidences : Float64Array
         Confidence of the best prompt query of each box, shape (B, N).
-    query_ids : IntArray
+    query_ids : Int64Array
         Best prompt query of each box, indexing ``Prompt.queries``, shape (B, N).
 
     Raises
@@ -23,9 +23,9 @@ class RawDetections:
         If the shapes do not agree.
     """
 
-    normalized_cxcywh: FloatArray
-    confidences: FloatArray
-    query_ids: IntArray
+    normalized_cxcywh: Float64Array
+    confidences: Float64Array
+    query_ids: Int64Array
 
     def __post_init__(self) -> None:
         if self.confidences.ndim != 2:

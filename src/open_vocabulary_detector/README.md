@@ -10,7 +10,6 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | --------- | ----------- |
 | [detector.py](./detector.py) | `OpenVocabularyDetector`, the runtime-independent base with `detect` and `detect_images`. |
 | [cache/](./cache/README.md) | Query embedding caches. |
-| [array_types.py](./array_types.py) | NumPy array aliases (`FloatArray`, `IntArray`, `BoolArray`). |
 | [settings.py](./settings.py) | `DetectorSettings`, everything needed to load and run a detector; `build()` loads it. |
 | [options/](./options/README.md) | Options composing `DetectorSettings`. |
 | [config/](./config/README.md) | YAML presets of every backend, buildable into `DetectorSettings`. |

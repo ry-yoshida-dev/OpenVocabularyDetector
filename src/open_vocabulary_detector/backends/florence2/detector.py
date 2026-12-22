@@ -3,11 +3,11 @@ from typing import ClassVar, cast
 
 import numpy as np
 import torch
+from array_type import Float64Array, Int64Array
 from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
 
-from ...array_types import FloatArray, IntArray
 from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
@@ -71,8 +71,8 @@ class Florence2Detector(OpenVocabularyDetector):
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         image_inputs: BatchFeature = self._processor.image_processor(images=list(images), return_tensors="pt")
         pixel_values: torch.Tensor = self._runtime.to_model_input(image_inputs["pixel_values"])
-        image_boxes: list[list[FloatArray]] = [[] for _ in images]
-        image_query_ids: list[list[IntArray]] = [[] for _ in images]
+        image_boxes: list[list[Float64Array]] = [[] for _ in images]
+        image_query_ids: list[list[Int64Array]] = [[] for _ in images]
         for query_id, query_text in enumerate(prompt.query_texts):
             for image_index, normalized_xyxy in enumerate(self._generate_boxes(pixel_values, query_text)):
                 image_boxes[image_index].append(normalized_xyxy)
@@ -87,7 +87,7 @@ class Florence2Detector(OpenVocabularyDetector):
             for boxes, query_ids, image in zip(image_boxes, image_query_ids, images, strict=True)
         ]
 
-    def _generate_boxes(self, pixel_values: torch.Tensor, query_text: str) -> list[FloatArray]:
+    def _generate_boxes(self, pixel_values: torch.Tensor, query_text: str) -> list[Float64Array]:
         input_ids: torch.Tensor = self._tokenize_query(query_text).repeat(pixel_values.shape[0], 1)
         with torch.inference_mode():
             generated_ids: torch.Tensor = cast(TokenGenerator, self._model).generate(
@@ -115,12 +115,12 @@ class Florence2Detector(OpenVocabularyDetector):
 
     def _build_result(
         self,
-        normalized_xyxy: FloatArray,
-        query_ids: IntArray,
+        normalized_xyxy: Float64Array,
+        query_ids: Int64Array,
         prompt: Prompt,
         image_size: ImageSize,
     ) -> DetectionResult:
-        scale: FloatArray = np.array(
+        scale: Float64Array = np.array(
             [image_size.width, image_size.height, image_size.width, image_size.height], dtype=np.float64
         )
         result: DetectionResult = DetectionResult.from_xyxy(
