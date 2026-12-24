@@ -107,8 +107,8 @@ See [examples/](examples/README.md) for a command-line script over a directory.
 
 ## Development
 
-Type checking the Ultralytics backends requires the `ultralytics` extra:
-
 ```bash
-pip install -e ".[dev,ultralytics]"
+pip install -e ".[dev]"
 ```
+
+The Ultralytics backends are type checked against the stubs in [typings/](typings/README.md), so the `ultralytics` extra is not needed.

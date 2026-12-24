@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from typing import ClassVar, cast
+from typing import ClassVar
 
 import numpy as np
 import torch
@@ -52,7 +52,7 @@ class YoloEDetector(UltralyticsDetector):
         self._model.set_classes(list(prompt.query_names), embeddings.unsqueeze(0))
 
     def _embed_texts(self, text_queries: Sequence[str]) -> list[torch.Tensor]:
-        text_embeddings: torch.Tensor | None = cast(torch.Tensor | None, self._model.get_text_pe(list(text_queries)))
+        text_embeddings: torch.Tensor | None = self._model.get_text_pe(list(text_queries))
         if text_embeddings is None:
             raise TypeError(f"YOLOE returned no text embeddings for {list(text_queries)}")
         return list(text_embeddings.reshape(len(text_queries), -1).float())
@@ -64,7 +64,7 @@ class YoloEDetector(UltralyticsDetector):
         predictor: YOLOEVPDetectPredictor = self._get_visual_prompt_predictor()
         box_count: int = len(reference.boxes)
         predictor.set_prompts({"bboxes": reference.xyxy, "cls": np.arange(box_count, dtype=np.int64)})
-        visual_embeddings: torch.Tensor = cast(torch.Tensor, predictor.get_vpe(self._to_rgb(reference.image)))
+        visual_embeddings: torch.Tensor = predictor.get_vpe(self._to_rgb(reference.image))
         return visual_embeddings.reshape(box_count, -1).float()
 
     def _get_visual_prompt_predictor(self) -> YOLOEVPDetectPredictor:
