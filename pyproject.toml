@@ -22,7 +22,7 @@ dependencies = [
     "torch",
     "torchvision",
     "transformers>=5.0",
-    "geometry @ git+https://github.com/ry-yoshida-dev/Geometry.git@main",
+    "geometry @ git+https://github.com/ry-yoshida-dev/Geometry.git@auto-refactoring",
     "inference-engine @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git@main",
     "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@main",
 ]
