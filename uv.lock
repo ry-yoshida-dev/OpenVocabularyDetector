@@ -17,6 +17,12 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
+[options.exclude-newer-package]
+handedness-rotation = false
+rotation = false
+cartesian-axis-3d = false
+units = false
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -215,7 +221,7 @@ wheels = [
 [[package]]
 name = "array-type"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=main#619a0297515cc297cee72c45f70ea758f739c52c" }
+source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=v0.1.0#619a0297515cc297cee72c45f70ea758f739c52c" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -373,9 +379,13 @@ wheels = [
 [[package]]
 name = "cartesian-axis-3d"
 version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/CartesianAxis3D.git?rev=main#15483754179346ffcba16a43ac9e6692e929740c" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "numpy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/CartesianAxis3D/releases/download/v0.0.1/cartesian_axis_3d-0.0.1.tar.gz", hash = "sha256:57896dafe5ef17a6c45a4409b366732f08da09cf8c97fb29949b760332500b3a" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/CartesianAxis3D/releases/download/v0.0.1/cartesian_axis_3d-0.0.1-py3-none-any.whl", hash = "sha256:14ca0fe010f2eebb2cd5e59412d01d164ff8f846e8fd1b8c619280e673d850d4" },
 ]
 
 [[package]]
@@ -940,8 +950,8 @@ wheels = [
 
 [[package]]
 name = "geometry"
-version = "0.2.1"
-source = { git = "https://github.com/ry-yoshida-dev/Geometry.git?rev=auto-refactoring#0d533d95e657d741dcd312e3058aa5b14c5436d7" }
+version = "0.2.2"
+source = { git = "https://github.com/ry-yoshida-dev/Geometry.git?rev=auto-refactoring#306f8db3ed4b01b73af709ecd788052335cdc9be" }
 dependencies = [
     { name = "array-type" },
     { name = "cartesian-axis-3d" },
@@ -1165,8 +1175,8 @@ wheels = [
 
 [[package]]
 name = "handedness-rotation"
-version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/HandednessRotation.git?rev=auto-refactoring#0c9be379ec8cfed4aff032878572228413842284" }
+version = "0.1.1"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
     { name = "cartesian-axis-3d" },
@@ -1174,6 +1184,10 @@ dependencies = [
     { name = "rotation" },
     { name = "scipy" },
     { name = "units" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/HandednessRotation/releases/download/v0.1.1/handedness_rotation-0.1.1.tar.gz", hash = "sha256:f14e893ef20646508fe77398d838dd2349e80d0ef77105847707ceaa590c2c9d" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/HandednessRotation/releases/download/v0.1.1/handedness_rotation-0.1.1-py3-none-any.whl", hash = "sha256:0a57cd3b590eeb498eebbe6c81f0cc5cd1ae8a5ef7640e9eac7cb13ea4f73cd8" },
 ]
 
 [[package]]
@@ -1299,7 +1313,7 @@ wheels = [
 [[package]]
 name = "inference-engine"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=main#ace243341e0e927a419b58f19ca3f3e383ba3476" }
+source = { git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=auto-refactoring#fd8787b6ed000f563814d078ca48fee00b6dce87" }
 dependencies = [
     { name = "numpy" },
     { name = "torch" },
@@ -2448,13 +2462,13 @@ ultralytics = [
 
 [package.metadata]
 requires-dist = [
-    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=main" },
+    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=v0.1.0" },
     { name = "basedpyright", marker = "extra == 'dev'" },
     { name = "clip", marker = "extra == 'ultralytics'", git = "https://github.com/ultralytics/CLIP.git" },
     { name = "geometry", git = "https://github.com/ry-yoshida-dev/Geometry.git?rev=auto-refactoring" },
-    { name = "inference-engine", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=main" },
-    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=main" },
-    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=main" },
+    { name = "inference-engine", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=auto-refactoring" },
+    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=auto-refactoring" },
+    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?rev=auto-refactoring" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "numpy" },
     { name = "open-vocabulary-detector", extras = ["onnx", "triton"], marker = "extra == 'dev'" },
@@ -3240,10 +3254,14 @@ wheels = [
 [[package]]
 name = "rotation"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/Rotation.git?rev=auto-refactoring#14f41e916bdaffd02b4c338080a31e13a725e8e7" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
     { name = "numpy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/Rotation/releases/download/v0.1.0/rotation-0.1.0.tar.gz", hash = "sha256:eb84454fc26fce536bfe32961a26f4dc89d7a74d81c3fee93561ec0134e4aa81" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/Rotation/releases/download/v0.1.0/rotation-0.1.0-py3-none-any.whl", hash = "sha256:b74eb285642e7314123daee4c9039ddf346010c53930c073b2b466905fb6dbe7" },
 ]
 
 [[package]]
@@ -3774,10 +3792,14 @@ wheels = [
 [[package]]
 name = "units"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/Units.git?rev=auto-refactoring#746b067dd27e5e3291d41fac26ef30f8fa4bc28d" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
     { name = "numpy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/Units/releases/download/v0.1.0/units-0.1.0.tar.gz", hash = "sha256:e9584183bb95a9eb14169932bd07053181f490244498d43882984aa854c9638b" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/Units/releases/download/v0.1.0/units-0.1.0-py3-none-any.whl", hash = "sha256:96a0f2daf18f010ec52383dd61f0ec7ca19def21545b20ecd994a409318d4487" },
 ]
 
 [[package]]
