@@ -1,4 +1,4 @@
-from dataclasses import fields
+from dataclasses import asdict, fields
 from pathlib import Path
 from typing import cast
 
@@ -6,7 +6,14 @@ import pytest
 import yaml
 
 import open_vocabulary_detector
-from open_vocabulary_detector import DetectionThresholds, DetectorBackend, DetectorSettings, Device, PromptKind
+from open_vocabulary_detector import (
+    DetectionThresholds,
+    DetectorBackend,
+    DetectorSettings,
+    Device,
+    OnnxRuntimeOptions,
+    PromptKind,
+)
 
 PRESET_DIRECTORY: Path = Path(open_vocabulary_detector.__file__).parent / "config"
 
@@ -37,6 +44,8 @@ def test_preset_matches_settings_schema(path: Path) -> None:
     assert isinstance(thresholds, dict)
     typed_thresholds: dict[object, object] = cast(dict[object, object], thresholds)
     assert set(typed_thresholds) == {field.name for field in fields(DetectionThresholds)}
+    # Every ONNX Runtime option is written out at its default, so Hydra overrides of any of them need no "+".
+    assert section["onnx_runtime"] == asdict(OnnxRuntimeOptions())
 
 
 def test_backend_capabilities() -> None:
