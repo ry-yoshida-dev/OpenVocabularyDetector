@@ -19,7 +19,7 @@ class DetectorSettings(RuntimeSettings):
 
     The fields map one-to-one onto the ``detector`` section of the YAML presets in this package,
     so a preset can be turned into settings by any dataclass builder (enums are written by value). ``device``,
-    ``precision``, ``runtime``, ``onnx_providers``, ``triton_url`` and ``triton_protocol`` are the fields of
+    ``precision``, ``runtime``, ``onnx_runtime``, ``triton_url`` and ``triton_protocol`` are the fields of
     ``RuntimeSettings``: the Ultralytics backends (``YOLO_WORLD``, ``YOLOE``) run in ``float32`` or ``float16``
     only, and only ``OWL_VIT`` is exported to ONNX Runtime and Triton.
 

@@ -22,9 +22,9 @@ dependencies = [
     "torch",
     "torchvision",
     "transformers>=5.0",
-    "geometry @ git+https://github.com/ry-yoshida-dev/Geometry.git@auto-refactoring",
-    "inference-engine @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git@main",
-    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@main",
+    "geometry @ git+https://github.com/ry-yoshida-dev/Geometry.git@v0.1.0",
+    "inference-engine @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git",
+    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@9000dfb88da405c2bff976895afdfff6a76096b4",
 ]
 
 [project.urls]
@@ -34,8 +34,8 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.80", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-onnx = ["inference-engine[onnx] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git@main"]
-triton = ["inference-engine[triton] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git@main"]
+onnx = ["inference-engine[onnx] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git"]
+triton = ["inference-engine[triton] @ git+https://github.com/ry-yoshida-dev/InferenceEngine.git"]
 dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]
