@@ -18,21 +18,21 @@ OWL-ViT and OWLv2 also run on ONNX Runtime after `DetectorSettings.export_onnx`,
 ## Installation
 
 ```bash
-pip install .
+pip install open-vocabulary-detector --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
 OmDet-Turbo needs `timm`, and YOLO-World and YOLOE need Ultralytics, which is licensed under AGPL-3.0; install these extras only when needed and, for Ultralytics, when its license terms are acceptable for your use:
 
 ```bash
-pip install ".[omdet-turbo]"
-pip install ".[ultralytics]"
-pip install ".[onnx]"  # ONNX export and ONNX Runtime; use onnxruntime-gpu instead of onnxruntime for CUDA and TensorRT
-pip install ".[onnx,triton]"  # also the Triton Inference Server client
+pip install "open-vocabulary-detector[omdet-turbo]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+pip install "open-vocabulary-detector[ultralytics]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+pip install "open-vocabulary-detector[onnx]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # ONNX export and ONNX Runtime; use onnxruntime-gpu instead of onnxruntime for CUDA and TensorRT
+pip install "open-vocabulary-detector[onnx,triton]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # also the Triton Inference Server client
 ```
 
 ## Usage
 
-Build settings from a preset with [DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler), which is not a dependency of this package (`pip install "dictconfig-handler @ git+https://github.com/ry-yoshida-dev/DictConfigHandler.git"`), then run any model with the same code:
+Build settings from a preset with [DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler), which is not a dependency of this package (`pip install dictconfig-handler --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/`), then run any model with the same code:
 
 ```python
 from dictconfig_handler import DictConfigHandler
@@ -111,7 +111,7 @@ See [examples/](examples/README.md) for a command-line script over a directory.
 ## Development
 
 ```bash
-pip install -e ".[dev]"
+uv sync --all-extras
 ```
 
 The Ultralytics backends are type checked against the stubs in [typings/](typings/README.md), so the `ultralytics` extra is not needed.
