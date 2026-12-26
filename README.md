@@ -73,17 +73,20 @@ Export OWL-ViT or OWLv2 to ONNX once, then run it with ONNX Runtime; text and vi
 import dataclasses
 from pathlib import Path
 
-from open_vocabulary_detector import OnnxExecutionProvider, RuntimeKind
+from open_vocabulary_detector import OnnxAccelerator, OnnxRuntimeOptions, RuntimeKind, TensorRTOptions
 
 settings.export_onnx(Path("exports/owlv2"))
 detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
 
-# TensorRT through ONNX Runtime, falling back to CUDA and the CPU
+# TensorRT through ONNX Runtime, falling back to CUDA and the CPU, with FP16 kernels and cached engines
 detector = dataclasses.replace(
     settings,
     weights_path="exports/owlv2",
     runtime=RuntimeKind.ONNX,
-    onnx_providers=(OnnxExecutionProvider.TENSORRT, OnnxExecutionProvider.CUDA, OnnxExecutionProvider.CPU),
+    onnx_runtime=OnnxRuntimeOptions(
+        accelerator=OnnxAccelerator.TENSORRT,
+        tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
+    ),
 ).build()
 ```
 

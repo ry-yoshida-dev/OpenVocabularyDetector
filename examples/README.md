@@ -17,4 +17,6 @@ python examples/detect_directory.py images/ --backend yoloe --weights yoloe-26s-
 python examples/detect_directory.py images/ --backend grounding_dino --weights IDEA-Research/grounding-dino-tiny \
     --classes "man riding a bicycle" bicycle "car:car,suv,van,taxi"
 python examples/detect_directory.py images/ --backend owl_vit --weights exports/owlv2 --runtime onnx --classes cat dog
+python examples/detect_directory.py images/ --backend owl_vit --weights exports/owlv2 --runtime onnx --device cuda \
+    --onnx-accelerator tensorrt --tensorrt-fp16 --tensorrt-engine-cache trt_engines --classes cat dog
 ```
