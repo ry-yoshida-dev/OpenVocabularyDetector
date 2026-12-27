@@ -1,6 +1,7 @@
 detector:
   backend: grounding_dino
   weights_path: iSEE-Laboratory/llmdet_base
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.35
     nms_iou_threshold: null

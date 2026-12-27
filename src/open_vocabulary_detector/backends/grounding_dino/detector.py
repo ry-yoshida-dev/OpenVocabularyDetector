@@ -5,6 +5,7 @@ from typing import ClassVar
 import torch
 from image_size import ImageSize
 from inference_engine import TorchRuntime
+from model_loader.transformers import TransformersLoader
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -52,20 +53,21 @@ class GroundingDetector[ModelT: GroundingDinoForObjectDetection | MMGroundingDin
         """
         super().__init__(settings)
         self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
-        self._processor: GroundingDinoProcessor = GroundingDinoProcessor.from_pretrained(settings.weights_path)
-        self._model: ModelT = self._load_model(settings.weights_path)
+        loader: TransformersLoader = settings.checkpoint_loader()
+        self._processor: GroundingDinoProcessor = GroundingDinoProcessor.from_pretrained(**loader.keywords)
+        self._model: ModelT = self._load_model(loader)
         self._runtime.prepare_model(self._model)
         self._active_caption: ActiveCaption | None = None
 
     @abstractmethod
-    def _load_model(self, weights_path: str) -> ModelT:
+    def _load_model(self, loader: TransformersLoader) -> ModelT:
         """
         Load the detection model of the checkpoint.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Returns
         -------

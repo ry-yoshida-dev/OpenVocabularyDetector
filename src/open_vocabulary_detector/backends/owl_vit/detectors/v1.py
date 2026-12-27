@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from model_loader.transformers import TransformersLoader
 from transformers import (
     Owlv2ForObjectDetection,
     Owlv2Model,
@@ -24,12 +25,12 @@ class OwlViTDetector(OwlDetector):
     IMAGE_FITTING: ClassVar[ImageFitting] = ImageFitting.STRETCH
 
     @classmethod
-    def _load_processor(cls, weights_path: str) -> OwlViTProcessor | Owlv2Processor:
-        return OwlViTProcessor.from_pretrained(weights_path)
+    def _load_processor(cls, loader: TransformersLoader) -> OwlViTProcessor | Owlv2Processor:
+        return OwlViTProcessor.from_pretrained(**loader.keywords)
 
     @classmethod
-    def _load_model(cls, weights_path: str) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
-        return OwlViTForObjectDetection.from_pretrained(weights_path)
+    def _load_model(cls, loader: TransformersLoader) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
+        return loader.load_model(OwlViTForObjectDetection)
 
     @staticmethod
     def _backbone(model: OwlViTForObjectDetection | Owlv2ForObjectDetection) -> OwlViTModel | Owlv2Model:

@@ -1,6 +1,7 @@
 detector:
   backend: grounding_dino
   weights_path: openmmlab-community/mm_grounding_dino_tiny_o365v1_goldg_v3det
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.35
     nms_iou_threshold: null

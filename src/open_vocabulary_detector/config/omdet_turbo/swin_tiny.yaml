@@ -1,6 +1,7 @@
 detector:
   backend: omdet_turbo
   weights_path: omlab/omdet-turbo-swin-tiny-hf
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.3
     nms_iou_threshold: 0.5

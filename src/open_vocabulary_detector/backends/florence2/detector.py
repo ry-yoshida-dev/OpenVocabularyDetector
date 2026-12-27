@@ -6,6 +6,7 @@ import torch
 from array_type import Float64Array, Int64Array
 from image_size import ImageSize
 from inference_engine import TorchRuntime
+from model_loader.transformers import TransformersLoader
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
 
@@ -53,10 +54,9 @@ class Florence2Detector(OpenVocabularyDetector):
         """
         super().__init__(settings)
         self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
-        self._processor: Florence2Processor = Florence2Processor.from_pretrained(settings.weights_path)
-        self._model: Florence2ForConditionalGeneration = Florence2ForConditionalGeneration.from_pretrained(
-            settings.weights_path
-        )
+        loader: TransformersLoader = settings.checkpoint_loader()
+        self._processor: Florence2Processor = Florence2Processor.from_pretrained(**loader.keywords)
+        self._model: Florence2ForConditionalGeneration = loader.load_model(Florence2ForConditionalGeneration)
         self._runtime.prepare_model(self._model)
         self._task_text: TaskText = TaskText(self._processor)
 

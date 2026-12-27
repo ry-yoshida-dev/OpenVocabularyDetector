@@ -2,7 +2,7 @@
 
 ## Overview
 
-Ready-made YAML presets of every supported model, one folder per `DetectorBackend` value, named by model variant and size. Each preset's `detector` section maps onto the fields of [`DetectorSettings`](../settings.py); copy a preset into an application config to change the device, precision, thresholds or weights.
+Ready-made YAML presets of every supported model, one folder per `DetectorBackend` value, named by model variant and size. Each preset's `detector` section maps onto the fields of [`DetectorSettings`](../settings.py); copy a preset into an application config to change the device, precision, thresholds or weights. `is_pickle_allowed` is true only where the Hub repository holds no safetensors file: `v1_base_patch16` and `v1_large_patch14` of OWL-ViT.
 
 ## Components
 
@@ -21,6 +21,7 @@ Ready-made YAML presets of every supported model, one folder per `DetectorBacken
 detector:
   backend: yoloe
   weights_path: yoloe-26s-seg.pt
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

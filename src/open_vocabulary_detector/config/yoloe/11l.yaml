@@ -1,6 +1,7 @@
 detector:
   backend: yoloe
   weights_path: yoloe-11l-seg.pt
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

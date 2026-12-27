@@ -23,9 +23,11 @@ array-utility = false
 dataclass-initializer = false
 inference-engine = false
 image-container = false
-units = false
+model-loader = false
 geometry = false
 image-size = false
+units = false
+hugging-face-account = false
 array-type = false
 cartesian-axis-3d = false
 rotation = false
@@ -1322,6 +1324,19 @@ wheels = [
 ]
 
 [[package]]
+name = "hugging-face-account"
+version = "0.3.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "httpx2" },
+    { name = "huggingface-hub" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/HuggingFaceAccount/releases/download/v0.3.0/hugging_face_account-0.3.0.tar.gz", hash = "sha256:33c6aba569d033766cfcf76ec7b84de76bac4fa64207b808aafd65e58a556827" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/HuggingFaceAccount/releases/download/v0.3.0/hugging_face_account-0.3.0-py3-none-any.whl", hash = "sha256:4d3e97d16ad0edb682955aa6d3a240a5305c7517367a0861e97faa17ed1a35e3" },
+]
+
+[[package]]
 name = "huggingface-hub"
 version = "2.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1932,6 +1947,25 @@ wheels = [
 ]
 
 [[package]]
+name = "model-loader"
+version = "0.1.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "torch" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/ModelLoader/releases/download/v0.1.0/model_loader-0.1.0.tar.gz", hash = "sha256:a79b78a71305f0b3da32c8f2723fa160b8619409f54a37733bae41b5fba4c1d5" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/ModelLoader/releases/download/v0.1.0/model_loader-0.1.0-py3-none-any.whl", hash = "sha256:5fbf592071cdc44ec4525d381e00edc0fa8b3f48175298d935b20b0d0953612d" },
+]
+
+[package.optional-dependencies]
+transformers = [
+    { name = "hugging-face-account" },
+    { name = "torchvision" },
+    { name = "transformers" },
+]
+
+[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2514,9 +2548,11 @@ source = { editable = "." }
 dependencies = [
     { name = "array-type" },
     { name = "geometry" },
+    { name = "hugging-face-account" },
     { name = "image-container" },
     { name = "image-size" },
     { name = "inference-engine" },
+    { name = "model-loader", extra = ["transformers"] },
     { name = "numpy" },
     { name = "pillow" },
     { name = "torch" },
@@ -2554,11 +2590,13 @@ requires-dist = [
     { name = "basedpyright", marker = "extra == 'dev'" },
     { name = "clip", marker = "extra == 'ultralytics'", git = "https://github.com/ultralytics/CLIP.git" },
     { name = "geometry", specifier = ">=0.3.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "hugging-face-account", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "image-container", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "image-size", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "inference-engine", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "model-loader", extras = ["transformers"], specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "numpy" },
     { name = "open-vocabulary-detector", extras = ["onnx", "triton"], marker = "extra == 'dev'" },

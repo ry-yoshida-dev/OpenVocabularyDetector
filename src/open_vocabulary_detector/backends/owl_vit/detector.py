@@ -6,6 +6,7 @@ import numpy as np
 import torch
 from image_size import ImageSize
 from inference_engine import Array, ModelRuntime, TorchRuntime
+from model_loader.transformers import TransformersLoader
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -64,7 +65,7 @@ class OwlDetector(OpenVocabularyDetector):
         """
         super().__init__(settings)
         self._towers: OwlTowers = (
-            self.load_modules(settings.weights_path).to_towers(
+            self.load_modules(settings.checkpoint_loader()).to_towers(
                 TorchRuntime(settings.execution.device, settings.execution.precision)
             )
             if towers is None
@@ -75,24 +76,24 @@ class OwlDetector(OpenVocabularyDetector):
         )
 
     @classmethod
-    def load_modules(cls, weights_path: str) -> OwlTowerModules:
+    def load_modules(cls, loader: TransformersLoader) -> OwlTowerModules:
         """
         Load the PyTorch modules of a checkpoint of this version.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Returns
         -------
         OwlTowerModules
             Modules in float32 on the CPU.
         """
-        model: OwlViTForObjectDetection | Owlv2ForObjectDetection = cls._load_model(weights_path)
+        model: OwlViTForObjectDetection | Owlv2ForObjectDetection = cls._load_model(loader)
         backbone: OwlViTModel | Owlv2Model = cls._backbone(model)
         return OwlTowerModules(
-            processor=cls._load_processor(weights_path),
+            processor=cls._load_processor(loader),
             image_encoder=OwlImageEncoder(model),
             text_encoder=OwlTextEncoder(backbone),
             text_token_limit=backbone.text_model.embeddings.position_embedding.num_embeddings,
@@ -100,14 +101,14 @@ class OwlDetector(OpenVocabularyDetector):
 
     @classmethod
     @abstractmethod
-    def _load_processor(cls, weights_path: str) -> OwlViTProcessor | Owlv2Processor:
+    def _load_processor(cls, loader: TransformersLoader) -> OwlViTProcessor | Owlv2Processor:
         """
         Load the processor of the checkpoint.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Returns
         -------
@@ -117,14 +118,14 @@ class OwlDetector(OpenVocabularyDetector):
 
     @classmethod
     @abstractmethod
-    def _load_model(cls, weights_path: str) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
+    def _load_model(cls, loader: TransformersLoader) -> OwlViTForObjectDetection | Owlv2ForObjectDetection:
         """
         Load the detection model of the checkpoint.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Returns
         -------

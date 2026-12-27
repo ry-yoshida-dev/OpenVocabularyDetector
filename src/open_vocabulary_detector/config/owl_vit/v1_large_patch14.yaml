@@ -1,6 +1,7 @@
 detector:
   backend: owl_vit
   weights_path: google/owlvit-large-patch14
+  is_pickle_allowed: true
   thresholds:
     confidence_threshold: 0.1
     nms_iou_threshold: 0.3

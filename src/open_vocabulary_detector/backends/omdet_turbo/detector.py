@@ -4,6 +4,7 @@ from typing import ClassVar
 import torch
 from image_size import ImageSize
 from inference_engine import TorchRuntime
+from model_loader.transformers import TransformersLoader
 from PIL import Image
 from transformers import BatchEncoding, OmDetTurboForObjectDetection, OmDetTurboProcessor
 
@@ -46,8 +47,9 @@ class OmDetTurboDetector(OpenVocabularyDetector):
         """
         super().__init__(settings)
         self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
-        self._processor: OmDetTurboProcessor = OmDetTurboProcessor.from_pretrained(settings.weights_path)
-        self._model: OmDetTurboForObjectDetection = OmDetTurboForObjectDetection.from_pretrained(settings.weights_path)
+        loader: TransformersLoader = settings.checkpoint_loader()
+        self._processor: OmDetTurboProcessor = OmDetTurboProcessor.from_pretrained(**loader.keywords)
+        self._model: OmDetTurboForObjectDetection = loader.load_model(OmDetTurboForObjectDetection)
         self._runtime.prepare_model(self._model)
         self._active_encoding: PromptEncoding | None = None
 

@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from inference_engine import OnnxCheckpointExporter, OnnxExportSettings
+from model_loader.transformers import TransformersLoader
 
 from ....options import DetectorBackend
 from ....settings import DetectorSettings
@@ -59,8 +60,9 @@ class DetectorOnnxExporter:
                 f"{settings.backend} detectors cannot be exported to ONNX. "
                 + f"exportable: {sorted(backend.value for backend in self.EXPORTABLE_BACKENDS)}"
             )
-        version: OwlVersion = OwlVersion.of_checkpoint(settings.weights_path)
-        modules: OwlTowerModules = version.detector_class.load_modules(settings.weights_path)
+        loader: TransformersLoader = settings.checkpoint_loader()
+        version: OwlVersion = OwlVersion.of_checkpoint(loader)
+        modules: OwlTowerModules = version.detector_class.load_modules(loader)
         exporter: OnnxCheckpointExporter = (
             OnnxExportSettings() if export_settings is None else export_settings
         ).exporter(directory, settings.weights_path)

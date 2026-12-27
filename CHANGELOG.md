@@ -11,9 +11,27 @@ the API.
 
 - `OpenVocabularyDetector.detect_images(images, prompt, batch_size=...)`: the most images per forward pass, instead of
   `settings.execution.batch_size`.
+- `DetectorSettings.checkpoint_loader()`, the `TransformersLoader` of
+  [ModelLoader](https://github.com/ry-yoshida-dev/ModelLoader) that reads the configuration, processor and weights of
+  `weights_path`.
+- `DetectorSettings.is_pickle_allowed`, false by default: whether a checkpoint without a safetensors file is read from
+  its pickle. Every preset writes it, and `owl_vit/v1_base_patch16` and `owl_vit/v1_large_patch14`, whose repositories
+  hold only a pickle, set it.
 
 ### Changed
 
+- **Breaking:** weights are read only from safetensors unless `is_pickle_allowed` is set. For a Hub repository without
+  them, `transformers` takes the conversion Hugging Face's bot has proposed, if it can be reached. The Ultralytics
+  backends load their `.pt` files as before.
+- The Hugging Face Hub is reached with the defaults of `HubSettings` of
+  [HuggingFaceAccount](https://github.com/ry-yoshida-dev/HuggingFaceAccount). `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, the
+  stored login, `HF_ENDPOINT`, `HF_HUB_CACHE` and `HF_HUB_OFFLINE` work as before, but:
+  - `HF_HUB_DISABLE_IMPLICIT_TOKEN` no longer keeps the token from being sent, and tokens of `HF_OIDC_RESOURCE` and
+    Google Colab secrets are no longer used;
+  - a token variable with whitespace inside the token raises `ValueError`;
+  - `~` in the `weights_path` of a local checkpoint is expanded.
+- **Breaking:** `OwlVersion.of_checkpoint`, `GroundingDinoVariant.of_checkpoint` and `OwlDetector.load_modules` take a
+  `TransformersLoader`, such as that of `DetectorSettings.checkpoint_loader()`, instead of the weights path.
 - **Breaking:** how a detector runs is in a section of its own, `execution`, which is the `RuntimeSettings` of
   [InferenceEngine](https://github.com/ry-yoshida-dev/InferenceEngine) 0.4.0, also importable from the package:
   `device`, `precision`, `batch_size`, `runtime`, `onnx_runtime`, `triton_url` and `triton_protocol` move there, in YAML
@@ -24,6 +42,11 @@ the API.
   [InferenceEngine](https://github.com/ry-yoshida-dev/InferenceEngine) 0.3.0, the new name of `GraphExportSettings`,
   which is also importable from `open_vocabulary_detector` under the new name only. Exports made before still load.
 - **Breaking:** `OwlTowers` built by hand takes a `ModelRuntime`, the new name of `GraphRuntime`.
+
+### Removed
+
+- **Breaking:** `open_vocabulary_detector.backends.checkpoint_config.CheckpointConfig`; use
+  `DetectorSettings.checkpoint_loader().load_model_type()`.
 
 ## [0.1.0] - 2026-12-27
 

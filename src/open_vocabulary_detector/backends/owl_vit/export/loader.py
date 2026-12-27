@@ -44,7 +44,7 @@ class DetectorExportLoader:
         if manifest.backend is not settings.backend:
             raise ValueError(f"{directory} was exported from a {manifest.backend} checkpoint, not {settings.backend}.")
         manifest.check_runtime(settings.execution.runtime, directory)
-        processor: object = cast(object, AutoProcessor.from_pretrained(directory))
+        processor: object = cast(object, AutoProcessor.from_pretrained(**settings.checkpoint_loader().keywords))
         if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
             raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
         towers: OwlTowers = OwlTowers(

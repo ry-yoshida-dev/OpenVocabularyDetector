@@ -1,6 +1,7 @@
 detector:
   backend: yolo_world
   weights_path: yolov8l-worldv2.pt
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

@@ -1,3 +1,5 @@
+from model_loader.transformers import TransformersLoader
+
 from ..detector import GroundingDetector
 from ..separate_box_heads import MMGroundingDinoWithSeparateBoxHeads
 
@@ -10,5 +12,5 @@ class MMGroundingDinoDetector(GroundingDetector[MMGroundingDinoWithSeparateBoxHe
     ``MMGroundingDinoWithSeparateBoxHeads`` so that the per-layer box heads of the checkpoints survive loading.
     """
 
-    def _load_model(self, weights_path: str) -> MMGroundingDinoWithSeparateBoxHeads:
-        return MMGroundingDinoWithSeparateBoxHeads.from_pretrained(weights_path)
+    def _load_model(self, loader: TransformersLoader) -> MMGroundingDinoWithSeparateBoxHeads:
+        return loader.load_model(MMGroundingDinoWithSeparateBoxHeads)

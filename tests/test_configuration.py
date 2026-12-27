@@ -4,6 +4,7 @@ from typing import cast
 
 import pytest
 import yaml
+from model_loader.transformers import TransformersLoader
 
 import open_vocabulary_detector
 from open_vocabulary_detector import (
@@ -51,6 +52,42 @@ def test_preset_matches_settings_schema(path: Path) -> None:
     assert set(typed_thresholds) == {field.name for field in fields(DetectionThresholds)}
     # Every ONNX Runtime option is written out at its default, so Hydra overrides of any of them need no "+".
     assert typed_execution["onnx_runtime"] == asdict(OnnxRuntimeOptions())
+
+
+def test_only_presets_without_safetensors_weights_allow_pickles() -> None:
+    allowed: set[object] = {
+        section["weights_path"]
+        for section in map(load_preset_section, PRESET_DIRECTORY.glob("*/*.yaml"))
+        if section["is_pickle_allowed"]
+    }
+    assert allowed == {"google/owlvit-base-patch16", "google/owlvit-large-patch14"}
+
+
+def owl_settings(weights_path: str, *, is_pickle_allowed: bool = False) -> DetectorSettings:
+    return DetectorSettings(
+        backend=DetectorBackend.OWL_VIT,
+        weights_path=weights_path,
+        is_pickle_allowed=is_pickle_allowed,
+        thresholds=DetectionThresholds(confidence_threshold=0.1, nms_iou_threshold=None),
+    )
+
+
+def test_checkpoint_loader_of_a_folder_reads_only_that_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HF_TOKEN", "hf_test")
+    loader: TransformersLoader = owl_settings(str(tmp_path)).checkpoint_loader()
+    assert loader.location == str(tmp_path)
+    assert loader.keywords["local_files_only"]
+    assert loader.keywords["token"] is False
+    assert not loader.is_pickle_allowed
+
+
+def test_checkpoint_loader_of_a_repository_sends_the_token_of_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HF_TOKEN", "hf_test")
+    loader: TransformersLoader = owl_settings("google/owlvit-base-patch16", is_pickle_allowed=True).checkpoint_loader()
+    assert loader.location == "google/owlvit-base-patch16"
+    assert not loader.keywords["local_files_only"]
+    assert loader.keywords["token"] == "hf_test"
+    assert loader.is_pickle_allowed
 
 
 def test_backend_capabilities() -> None:

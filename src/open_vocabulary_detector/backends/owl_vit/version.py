@@ -1,8 +1,9 @@
 from enum import StrEnum
 
+from model_loader.transformers import TransformersLoader
+
 from ...detector import OpenVocabularyDetector
 from ...settings import DetectorSettings
-from ..checkpoint_config import CheckpointConfig
 from .detector import OwlDetector
 from .detectors import Owlv2Detector, OwlViTDetector
 
@@ -23,14 +24,14 @@ class OwlVersion(StrEnum):
     V2 = "owlv2"
 
     @classmethod
-    def of_checkpoint(cls, weights_path: str) -> "OwlVersion":
+    def of_checkpoint(cls, loader: TransformersLoader) -> "OwlVersion":
         """
         Read the version of a checkpoint from its configuration.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Raises
         ------
@@ -42,10 +43,10 @@ class OwlVersion(StrEnum):
         OwlVersion
             Version of the checkpoint.
         """
-        model_type: str = CheckpointConfig.read_model_type(weights_path)
+        model_type: str = loader.load_model_type()
         if model_type not in {version.value for version in cls}:
             raise ValueError(
-                f"{weights_path} is a {model_type!r} model, not one of {sorted(version.value for version in cls)}."
+                f"{loader.location} is a {model_type!r} model, not one of {sorted(version.value for version in cls)}."
             )
         return cls(model_type)
 

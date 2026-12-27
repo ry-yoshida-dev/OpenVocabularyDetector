@@ -1,3 +1,5 @@
+import dataclasses
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -120,3 +122,26 @@ def test_visual_queries_average_their_references_and_mix_with_text(checkpoint_di
     )
     np.testing.assert_allclose(by_box(mixed)[0], np.maximum(by_box(text)[0], by_box(single)[0]), atol=1e-6)
     assert by_box(mixed)[1].tolist() == (by_box(single)[0] > by_box(text)[0]).astype(int).tolist()
+
+
+def pickle_only_checkpoint(checkpoint: Path, directory: Path) -> Path:
+    shutil.copytree(checkpoint, directory, ignore=shutil.ignore_patterns("*.safetensors"))
+    torch.save(OwlViTForObjectDetection.from_pretrained(checkpoint).state_dict(), directory / "pytorch_model.bin")
+    return directory
+
+
+def test_pickle_only_checkpoint_is_refused(checkpoint_directory: Path, tmp_path: Path) -> None:
+    settings: DetectorSettings = owl_settings(pickle_only_checkpoint(checkpoint_directory / "owlvit", tmp_path / "bin"))
+    with pytest.raises(OSError, match="safetensors"):
+        settings.build()
+
+
+def test_pickle_only_checkpoint_is_read_when_allowed(checkpoint_directory: Path, tmp_path: Path) -> None:
+    settings: DetectorSettings = owl_settings(pickle_only_checkpoint(checkpoint_directory / "owlvit", tmp_path / "bin"))
+    prompt: Prompt = Prompt.from_class_names(CLASS_NAMES)
+    result: DetectionResult = (
+        dataclasses.replace(settings, is_pickle_allowed=True).build().detect(SQUARE_IMAGES[0], prompt)
+    )
+    expected: DetectionResult = owl_settings(checkpoint_directory / "owlvit").build().detect(SQUARE_IMAGES[0], prompt)
+    np.testing.assert_allclose(result.confidences, expected.confidences)
+    np.testing.assert_allclose(result.xyxy, expected.xyxy)

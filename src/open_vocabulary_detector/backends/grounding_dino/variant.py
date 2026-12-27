@@ -1,8 +1,9 @@
 from enum import StrEnum
 
+from model_loader.transformers import TransformersLoader
+
 from ...detector import OpenVocabularyDetector
 from ...settings import DetectorSettings
-from ..checkpoint_config import CheckpointConfig
 from .detectors import GroundingDinoDetector, MMGroundingDinoDetector
 
 
@@ -22,14 +23,14 @@ class GroundingDinoVariant(StrEnum):
     MM = "mm-grounding-dino"
 
     @classmethod
-    def of_checkpoint(cls, weights_path: str) -> "GroundingDinoVariant":
+    def of_checkpoint(cls, loader: TransformersLoader) -> "GroundingDinoVariant":
         """
         Read the variant of a checkpoint from its configuration.
 
         Parameters
         ----------
-        weights_path : str
-            Hugging Face Hub model id or local checkpoint directory.
+        loader : TransformersLoader
+            Loader of the checkpoint.
 
         Raises
         ------
@@ -41,10 +42,10 @@ class GroundingDinoVariant(StrEnum):
         GroundingDinoVariant
             Variant of the checkpoint.
         """
-        model_type: str = CheckpointConfig.read_model_type(weights_path)
+        model_type: str = loader.load_model_type()
         if model_type not in {variant.value for variant in cls}:
             raise ValueError(
-                f"{weights_path} is a {model_type!r} model, not one of {sorted(variant.value for variant in cls)}."
+                f"{loader.location} is a {model_type!r} model, not one of {sorted(variant.value for variant in cls)}."
             )
         return cls(model_type)
 

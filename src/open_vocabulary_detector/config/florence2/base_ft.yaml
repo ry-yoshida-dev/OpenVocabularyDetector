@@ -1,6 +1,7 @@
 detector:
   backend: florence2
   weights_path: florence-community/Florence-2-base-ft
+  is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.0
     nms_iou_threshold: 0.5
