@@ -77,16 +77,21 @@ from open_vocabulary_detector import OnnxAccelerator, OnnxRuntimeOptions, Runtim
 from open_vocabulary_detector.backends.owl_vit.export import DetectorOnnxExporter
 
 DetectorOnnxExporter().export(settings, Path("exports/owlv2"))
-detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
+detector = dataclasses.replace(
+    settings, weights_path="exports/owlv2", execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.ONNX)
+).build()
 
 # TensorRT through ONNX Runtime, falling back to CUDA and the CPU, with FP16 kernels and cached engines
 detector = dataclasses.replace(
     settings,
     weights_path="exports/owlv2",
-    runtime=RuntimeKind.ONNX,
-    onnx_runtime=OnnxRuntimeOptions(
-        accelerator=OnnxAccelerator.TENSORRT,
-        tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
+    execution=dataclasses.replace(
+        settings.execution,
+        runtime=RuntimeKind.ONNX,
+        onnx_runtime=OnnxRuntimeOptions(
+            accelerator=OnnxAccelerator.TENSORRT,
+            tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
+        ),
     ),
 ).build()
 ```
@@ -109,9 +114,9 @@ DetectorOnnxExporter().export(
 detector = dataclasses.replace(
     settings,
     weights_path="exports/owlv2_triton",
-    runtime=RuntimeKind.TRITON,
-    triton_url="localhost:8001",
-    triton_protocol=TritonProtocol.GRPC,
+    execution=dataclasses.replace(
+        settings.execution, runtime=RuntimeKind.TRITON, triton_url="localhost:8001", triton_protocol=TritonProtocol.GRPC
+    ),
 ).build()
 ```
 

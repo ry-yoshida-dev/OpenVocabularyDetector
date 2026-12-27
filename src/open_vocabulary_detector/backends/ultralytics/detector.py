@@ -40,14 +40,14 @@ class UltralyticsDetector(OpenVocabularyDetector):
         Raises
         ------
         ValueError
-            If ``settings.precision`` is ``BFLOAT16``, which Ultralytics prediction does not offer.
+            If ``settings.execution.precision`` is ``BFLOAT16``, which Ultralytics prediction does not offer.
         """
-        if settings.precision is Precision.BFLOAT16:
+        if settings.execution.precision is Precision.BFLOAT16:
             raise ValueError("Ultralytics runs in float32 or float16 only; bfloat16 is not supported.")
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
+        self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
         self._quantize_bits: int | None = (
-            self.HALF_PRECISION_QUANTIZE_BITS if settings.precision is Precision.FLOAT16 else None
+            self.HALF_PRECISION_QUANTIZE_BITS if settings.execution.precision is Precision.FLOAT16 else None
         )
         self._active_prompt: Prompt | None = None
 

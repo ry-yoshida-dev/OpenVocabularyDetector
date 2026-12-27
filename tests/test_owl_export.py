@@ -21,6 +21,7 @@ from open_vocabulary_detector import (
     Precision,
     Prompt,
     RuntimeKind,
+    RuntimeSettings,
     TextQuery,
     TritonModelConfig,
     TritonProtocol,
@@ -52,13 +53,16 @@ def torch_settings(weights_path: Path) -> DetectorSettings:
         backend=DetectorBackend.OWL_VIT,
         weights_path=str(weights_path),
         thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=None),
-        batch_size=2,
-        device=Device.CPU,
+        execution=RuntimeSettings(batch_size=2, device=Device.CPU),
     )
 
 
 def exported_settings(settings: DetectorSettings, directory: Path, runtime: RuntimeKind) -> DetectorSettings:
-    return dataclasses.replace(settings, weights_path=str(directory), runtime=runtime, triton_url=URL)
+    return dataclasses.replace(
+        settings,
+        weights_path=str(directory),
+        execution=dataclasses.replace(settings.execution, runtime=runtime, triton_url=URL),
+    )
 
 
 def assert_same_detections(results: list[DetectionResult], expected: list[DetectionResult]) -> None:
@@ -119,9 +123,12 @@ def test_onnx_detector_matches_the_pytorch_detector(
 ) -> None:
     settings: DetectorSettings = torch_settings(checkpoint_directory / version)
     expected: list[DetectionResult] = settings.build().detect_images(IMAGES, mixed_prompt())
+    exported: DetectorSettings = exported_settings(settings, onnx_exports[version], RuntimeKind.ONNX)
     onnx_settings: DetectorSettings = dataclasses.replace(
-        exported_settings(settings, onnx_exports[version], RuntimeKind.ONNX),
-        onnx_runtime=OnnxRuntimeOptions(accelerator=OnnxAccelerator.CPU),
+        exported,
+        execution=dataclasses.replace(
+            exported.execution, onnx_runtime=OnnxRuntimeOptions(accelerator=OnnxAccelerator.CPU)
+        ),
     )
     assert_same_detections(onnx_settings.build().detect_images(IMAGES, mixed_prompt()), expected)
 
@@ -138,8 +145,9 @@ def test_triton_detector_matches_the_pytorch_detector(
     server: InProcessTritonServer = serve(monkeypatch, triton_exports[version], protocol)
     settings: DetectorSettings = torch_settings(checkpoint_directory / version)
     expected: list[DetectionResult] = settings.build().detect_images(IMAGES, mixed_prompt())
+    exported: DetectorSettings = exported_settings(settings, triton_exports[version], RuntimeKind.TRITON)
     triton_settings: DetectorSettings = dataclasses.replace(
-        exported_settings(settings, triton_exports[version], RuntimeKind.TRITON), triton_protocol=protocol
+        exported, execution=dataclasses.replace(exported.execution, triton_protocol=protocol)
     )
     detector: OpenVocabularyDetector = triton_settings.build()
     assert_same_detections(detector.detect_images(IMAGES, mixed_prompt()), expected)
@@ -192,7 +200,10 @@ def test_only_owl_checkpoints_loaded_with_pytorch_are_exported(checkpoint_direct
             dataclasses.replace(settings, backend=DetectorBackend.GROUNDING_DINO), tmp_path / "unsupported"
         )
     with pytest.raises(ValueError, match="with runtime pytorch"):
-        DetectorOnnxExporter().export(dataclasses.replace(settings, runtime=RuntimeKind.ONNX), tmp_path / "exported")
+        DetectorOnnxExporter().export(
+            dataclasses.replace(settings, execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.ONNX)),
+            tmp_path / "exported",
+        )
     assert not (tmp_path / "unsupported").exists()
     assert not (tmp_path / "exported").exists()
 
@@ -200,10 +211,18 @@ def test_only_owl_checkpoints_loaded_with_pytorch_are_exported(checkpoint_direct
 def test_settings_check_the_exported_graph_options(checkpoint_directory: Path) -> None:
     settings: DetectorSettings = torch_settings(checkpoint_directory / "owlvit")
     with pytest.raises(ValueError, match="needs precision float32"):
-        dataclasses.replace(settings, runtime=RuntimeKind.ONNX, precision=Precision.BFLOAT16)
+        dataclasses.replace(
+            settings,
+            execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.ONNX, precision=Precision.BFLOAT16),
+        )
     with pytest.raises(ValueError, match="triton_url"):
-        dataclasses.replace(settings, triton_url=" ")
+        dataclasses.replace(settings, execution=dataclasses.replace(settings.execution, triton_url=" "))
     with pytest.raises(ValueError, match="accelerator coreml cannot run on device cpu"):
         dataclasses.replace(
-            settings, runtime=RuntimeKind.ONNX, onnx_runtime=OnnxRuntimeOptions(accelerator=OnnxAccelerator.COREML)
+            settings,
+            execution=dataclasses.replace(
+                settings.execution,
+                runtime=RuntimeKind.ONNX,
+                onnx_runtime=OnnxRuntimeOptions(accelerator=OnnxAccelerator.COREML),
+            ),
         )

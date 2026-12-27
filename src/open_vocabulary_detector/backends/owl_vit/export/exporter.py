@@ -29,13 +29,13 @@ class DetectorOnnxExporter:
         """
         Export the graphs of the checkpoint of ``settings``.
 
-        The settings then load the export with ``directory`` as ``weights_path`` and the exported ``runtime``.
+        The settings then load the export with ``directory`` as ``weights_path`` and the exported ``execution.runtime``.
         Exporting needs the ``onnx`` extra.
 
         Parameters
         ----------
         settings : DetectorSettings
-            Backend and checkpoint; ``device`` and ``precision`` are ignored, the graphs are float32.
+            Backend and checkpoint; ``execution`` is ignored, the graphs are float32.
         directory : Path
             Directory to write; created when missing, and files of an earlier export are overwritten. A Triton model
             repository goes into its ``DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY``.
@@ -50,10 +50,10 @@ class DetectorOnnxExporter:
         Raises
         ------
         ValueError
-            If ``settings.runtime`` is not ``PYTORCH``, the backend cannot be exported, or the Triton model names are
-            not valid directory names.
+            If ``settings.execution.runtime`` is not ``PYTORCH``, the backend cannot be exported, or the Triton model
+            names are not valid directory names.
         """
-        settings.check_exportable()
+        settings.execution.check_exportable()
         if settings.backend not in self.EXPORTABLE_BACKENDS:
             raise ValueError(
                 f"{settings.backend} detectors cannot be exported to ONNX. "

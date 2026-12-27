@@ -22,6 +22,7 @@ from open_vocabulary_detector import (
     Device,
     OpenVocabularyDetector,
     Prompt,
+    RuntimeSettings,
     TextQuery,
     VisualQuery,
     VisualReference,
@@ -43,8 +44,7 @@ def owl_settings(weights_path: Path) -> DetectorSettings:
         backend=DetectorBackend.OWL_VIT,
         weights_path=str(weights_path),
         thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=None),
-        batch_size=2,
-        device=Device.CPU,
+        execution=RuntimeSettings(batch_size=2, device=Device.CPU),
     )
 
 

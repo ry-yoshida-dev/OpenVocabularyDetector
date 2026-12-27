@@ -25,7 +25,7 @@ dependencies = [
     "geometry>=0.3.0",
     "image-container>=0.4.0",
     "image-size>=0.1.0",
-    "inference-engine>=0.3.0",
+    "inference-engine>=0.4.0",
     "array-type>=0.1.0",
 ]
 
@@ -36,8 +36,8 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.80", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-onnx = ["inference-engine[onnx]>=0.3.0"]
-triton = ["inference-engine[triton]>=0.3.0"]
+onnx = ["inference-engine[onnx]>=0.4.0"]
+triton = ["inference-engine[triton]>=0.4.0"]
 dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]

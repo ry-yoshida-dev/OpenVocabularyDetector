@@ -64,7 +64,9 @@ class OwlDetector(OpenVocabularyDetector):
         """
         super().__init__(settings)
         self._towers: OwlTowers = (
-            self.load_modules(settings.weights_path).to_towers(TorchRuntime(settings.device, settings.precision))
+            self.load_modules(settings.weights_path).to_towers(
+                TorchRuntime(settings.execution.device, settings.execution.precision)
+            )
             if towers is None
             else towers
         )

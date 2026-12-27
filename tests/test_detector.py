@@ -15,6 +15,7 @@ from open_vocabulary_detector import (
     ImageSize,
     OpenVocabularyDetector,
     Prompt,
+    RuntimeSettings,
     TextQuery,
     VisualQuery,
     VisualReference,
@@ -62,8 +63,7 @@ def build_settings(
         backend=backend,
         weights_path="stub",
         thresholds=DetectionThresholds(confidence_threshold=0.5, nms_iou_threshold=nms_iou_threshold),
-        batch_size=2,
-        device=Device.CPU,
+        execution=RuntimeSettings(batch_size=2, device=Device.CPU),
     )
 
 

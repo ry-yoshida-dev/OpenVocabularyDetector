@@ -13,6 +13,7 @@ from open_vocabulary_detector import (
     Device,
     OnnxRuntimeOptions,
     PromptKind,
+    RuntimeSettings,
 )
 
 PRESET_DIRECTORY: Path = Path(open_vocabulary_detector.__file__).parent / "config"
@@ -39,13 +40,17 @@ def test_preset_matches_settings_schema(path: Path) -> None:
     section: dict[str, object] = load_preset_section(path)
     assert set(section) == {field.name for field in fields(DetectorSettings)}
     assert section["backend"] == path.parent.name
-    assert section["device"] in {device.value for device in Device}
+    execution: object = section["execution"]
+    assert isinstance(execution, dict)
+    typed_execution: dict[object, object] = cast(dict[object, object], execution)
+    assert set(typed_execution) == {field.name for field in fields(RuntimeSettings)}
+    assert typed_execution["device"] in {device.value for device in Device}
     thresholds: object = section["thresholds"]
     assert isinstance(thresholds, dict)
     typed_thresholds: dict[object, object] = cast(dict[object, object], thresholds)
     assert set(typed_thresholds) == {field.name for field in fields(DetectionThresholds)}
     # Every ONNX Runtime option is written out at its default, so Hydra overrides of any of them need no "+".
-    assert section["onnx_runtime"] == asdict(OnnxRuntimeOptions())
+    assert typed_execution["onnx_runtime"] == asdict(OnnxRuntimeOptions())
 
 
 def test_backend_capabilities() -> None:
@@ -64,7 +69,7 @@ def test_invalid_settings_raise() -> None:
             backend=DetectorBackend.YOLOE,
             weights_path="yoloe-26s-seg.pt",
             thresholds=DetectionThresholds(confidence_threshold=0.25, nms_iou_threshold=0.7),
-            batch_size=0,
+            execution=RuntimeSettings(batch_size=0),
         )
     with pytest.raises(ValueError, match="confidence_threshold"):
         DetectionThresholds(confidence_threshold=1.5, nms_iou_threshold=None)

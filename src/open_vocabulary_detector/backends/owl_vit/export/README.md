@@ -17,7 +17,9 @@ Export of OWL-ViT and OWLv2 to ONNX, as files for ONNX Runtime or as a Triton mo
 
 ```python
 DetectorOnnxExporter().export(settings, Path("exports/owlv2"))
-detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
+detector = dataclasses.replace(
+    settings, weights_path="exports/owlv2", execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.ONNX)
+).build()
 
 # then serve exports/owlv2_triton/model_repository
 DetectorOnnxExporter().export(
@@ -26,6 +28,8 @@ DetectorOnnxExporter().export(
     OnnxExportSettings(runtime=RuntimeKind.TRITON, triton_model_name_prefix="owlv2"),
 )
 detector = dataclasses.replace(
-    settings, weights_path="exports/owlv2_triton", runtime=RuntimeKind.TRITON, triton_url="localhost:8000"
+    settings,
+    weights_path="exports/owlv2_triton",
+    execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.TRITON, triton_url="localhost:8000"),
 ).build()
 ```

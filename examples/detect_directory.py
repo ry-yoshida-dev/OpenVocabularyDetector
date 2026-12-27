@@ -29,6 +29,7 @@ from open_vocabulary_detector import (
     Prompt,
     PromptQuery,
     RuntimeKind,
+    RuntimeSettings,
     TensorRTOptions,
     TextQuery,
     TritonProtocol,
@@ -133,21 +134,23 @@ def main() -> None:
         thresholds=DetectionThresholds(
             confidence_threshold=arguments.confidence_threshold, nms_iou_threshold=arguments.nms_iou_threshold
         ),
-        batch_size=arguments.batch_size,
-        device=arguments.device,
-        precision=arguments.precision,
-        runtime=arguments.runtime,
-        onnx_runtime=OnnxRuntimeOptions(
-            accelerator=arguments.onnx_accelerator,
-            tensorrt=TensorRTOptions(
-                is_fp16_enabled=arguments.tensorrt_fp16,
-                engine_cache_directory=None
-                if arguments.tensorrt_engine_cache is None
-                else str(arguments.tensorrt_engine_cache),
+        execution=RuntimeSettings(
+            batch_size=arguments.batch_size,
+            device=arguments.device,
+            precision=arguments.precision,
+            runtime=arguments.runtime,
+            onnx_runtime=OnnxRuntimeOptions(
+                accelerator=arguments.onnx_accelerator,
+                tensorrt=TensorRTOptions(
+                    is_fp16_enabled=arguments.tensorrt_fp16,
+                    engine_cache_directory=None
+                    if arguments.tensorrt_engine_cache is None
+                    else str(arguments.tensorrt_engine_cache),
+                ),
             ),
+            triton_url=arguments.triton_url,
+            triton_protocol=arguments.triton_protocol,
         ),
-        triton_url=arguments.triton_url,
-        triton_protocol=arguments.triton_protocol,
     ).build()
     prompt: Prompt = parse_prompt(arguments.classes)
 

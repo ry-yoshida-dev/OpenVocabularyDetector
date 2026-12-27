@@ -23,8 +23,8 @@ class DetectorExportLoader:
         Parameters
         ----------
         settings : DetectorSettings
-            Export directory as ``weights_path``, with the backend and ``runtime`` it was exported for; with ``ONNX``,
-            the accelerator of ``onnx_runtime`` runs the graphs on ``device``, and with ``TRITON``, the server
+            Export directory as ``weights_path``, with the backend and ``execution.runtime`` it was exported for; with
+            ``ONNX``, the accelerator of ``onnx_runtime`` runs the graphs on ``device``, and with ``TRITON``, the server
             at ``triton_url`` does, over ``triton_protocol``.
 
         Returns
@@ -43,14 +43,14 @@ class DetectorExportLoader:
         manifest: DetectorExportManifest = DetectorExportManifest.read(directory)
         if manifest.backend is not settings.backend:
             raise ValueError(f"{directory} was exported from a {manifest.backend} checkpoint, not {settings.backend}.")
-        manifest.check_runtime(settings.runtime, directory)
+        manifest.check_runtime(settings.execution.runtime, directory)
         processor: object = cast(object, AutoProcessor.from_pretrained(directory))
         if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
             raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
         towers: OwlTowers = OwlTowers(
             processor=processor,
-            image_encoder=settings.open_model(directory, manifest.image_encoder),
-            text_encoder=settings.open_model(directory, manifest.text_encoder),
+            image_encoder=settings.execution.open_model(directory, manifest.image_encoder),
+            text_encoder=settings.execution.open_model(directory, manifest.text_encoder),
             text_token_limit=manifest.text_token_limit,
         )
         return OwlVersion(manifest.model_type).detector_class(settings, towers)

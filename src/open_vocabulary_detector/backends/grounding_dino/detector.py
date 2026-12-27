@@ -51,7 +51,7 @@ class GroundingDetector[ModelT: GroundingDinoForObjectDetection | MMGroundingDin
             Checkpoint, batching, device and thresholds.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
+        self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
         self._processor: GroundingDinoProcessor = GroundingDinoProcessor.from_pretrained(settings.weights_path)
         self._model: ModelT = self._load_model(settings.weights_path)
         self._runtime.prepare_model(self._model)

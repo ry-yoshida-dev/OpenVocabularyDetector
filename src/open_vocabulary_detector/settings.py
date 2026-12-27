@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from inference_engine import RuntimeKind, RuntimeSettings
@@ -10,46 +10,43 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class DetectorSettings(RuntimeSettings):
+class DetectorSettings:
     """
     Everything needed to load and run a detector, identical for every backend.
 
     The fields map one-to-one onto the ``detector`` section of the YAML presets in this package,
-    so a preset can be turned into settings by any dataclass builder (enums are written by value). ``device``,
-    ``precision``, ``runtime``, ``onnx_runtime``, ``triton_url`` and ``triton_protocol`` are the fields of
-    ``RuntimeSettings``: the Ultralytics backends (``YOLO_WORLD``, ``YOLOE``) run in ``float32`` or ``float16``
-    only, and only ``OWL_VIT`` is exported to ONNX Runtime and Triton.
+    so a preset can be turned into settings by any dataclass builder (enums are written by value). The Ultralytics
+    backends (``YOLO_WORLD``, ``YOLOE``) run in ``float32`` or ``float16`` only, and only ``OWL_VIT`` is exported to
+    ONNX Runtime and Triton.
 
     Attributes
     ----------
     backend : DetectorBackend
         Detector family able to load ``weights_path``.
     weights_path : str
-        Hugging Face Hub model id, Ultralytics asset name or local weights path; with ``runtime`` ``ONNX`` or
-        ``TRITON``, a directory ``DetectorOnnxExporter`` of ``backends.owl_vit.export`` wrote for that runtime.
+        Hugging Face Hub model id, Ultralytics asset name or local weights path; with
+        ``execution.runtime`` ``ONNX`` or ``TRITON``, a directory ``DetectorOnnxExporter`` of
+        ``backends.owl_vit.export`` wrote for that runtime.
     thresholds : DetectionThresholds
         Post-processing thresholds.
-    batch_size : int
-        Number of images per forward pass.
+    execution : RuntimeSettings
+        How the detector runs, whatever the model: device, precision, images per forward pass, and PyTorch, ONNX
+        Runtime or Triton.
 
     Raises
     ------
     ValueError
-        If ``weights_path`` is blank, ``batch_size`` is not positive, or a field of ``RuntimeSettings`` is
-        invalid.
+        If ``weights_path`` is blank.
     """
 
     backend: DetectorBackend
     weights_path: str
     thresholds: DetectionThresholds
-    batch_size: int = 8
+    execution: RuntimeSettings = field(default_factory=RuntimeSettings)
 
     def __post_init__(self) -> None:
         if not self.weights_path.strip():
             raise ValueError("weights_path must not be blank.")
-        if self.batch_size <= 0:
-            raise ValueError(f"batch_size must be positive. got {self.batch_size}")
-        super().__post_init__()
 
     def build(self) -> "OpenVocabularyDetector":
         """
@@ -75,7 +72,7 @@ class DetectorSettings(RuntimeSettings):
         ImportError
             If ``backend`` is ``OMDET_TURBO`` and ``timm`` is not installed.
         """
-        if self.runtime is not RuntimeKind.PYTORCH:
+        if self.execution.runtime is not RuntimeKind.PYTORCH:
             from .backends.owl_vit.export import DetectorExportLoader
 
             return DetectorExportLoader.load(self)

@@ -52,7 +52,7 @@ class Florence2Detector(OpenVocabularyDetector):
             Florence-2 checkpoint, batching, device and thresholds.
         """
         super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
+        self._runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
         self._processor: Florence2Processor = Florence2Processor.from_pretrained(settings.weights_path)
         self._model: Florence2ForConditionalGeneration = Florence2ForConditionalGeneration.from_pretrained(
             settings.weights_path

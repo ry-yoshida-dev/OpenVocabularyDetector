@@ -78,7 +78,7 @@ class OpenVocabularyDetector(ABC):
         int
             Mini-batch size used by ``detect_images``.
         """
-        return self.settings.batch_size
+        return self.settings.execution.batch_size
 
     @property
     def thresholds(self) -> DetectionThresholds:
@@ -141,7 +141,7 @@ class OpenVocabularyDetector(ABC):
         prompt : Prompt
             Classes to detect.
         batch_size : int | None
-            Most images per forward pass; None for ``settings.batch_size``.
+            Most images per forward pass; None for ``settings.execution.batch_size``.
 
         Raises
         ------
