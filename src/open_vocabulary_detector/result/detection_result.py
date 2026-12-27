@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import BoolArray, Float64Array, Int64Array
+from array_type import BoolArray, Float64Array, FloatArray, Int64Array
 from geometry import BboxCalculator, Box2D, Box2dConverter, Box2DFormat, Boxes2D
 
 from ..prompt import Prompt
@@ -20,7 +20,7 @@ class DetectionResult:
 
     Attributes
     ----------
-    boxes : Boxes2D
+    boxes : Boxes2D[FloatArray]
         Bounding boxes in absolute XYXY pixel coordinates, shape (N, 4).
     confidences : Float64Array
         Confidence of each detection in ``[0, 1]``, shape (N,).
@@ -37,7 +37,7 @@ class DetectionResult:
         If array lengths disagree, boxes are not XYXY, or a query id is out of range.
     """
 
-    boxes: Boxes2D
+    boxes: Boxes2D[FloatArray]
     confidences: Float64Array
     query_ids: Int64Array
     prompt: Prompt
