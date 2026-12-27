@@ -4,6 +4,7 @@ from typing import ClassVar, cast
 import numpy as np
 import torch
 from array_type import Float64Array, Int64Array
+from image_size import ImageSize
 from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
@@ -11,9 +12,10 @@ from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGen
 from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
-from ...result import DetectionResult, ImageSize
+from ...result import DetectionResult
 from ...settings import DetectorSettings
 from .location_parser import LocationParser
+from .task_text import TaskText
 from .token_generator import TokenGenerator
 
 
@@ -56,17 +58,7 @@ class Florence2Detector(OpenVocabularyDetector):
             settings.weights_path
         )
         self._runtime.prepare_model(self._model)
-        self._image_placeholder: str = self._read_image_placeholder()
-
-    def _read_image_placeholder(self) -> str:
-        image_token: object = cast(object, self._processor.image_token)
-        image_token_count: object = cast(object, self._processor.num_image_tokens)
-        if not isinstance(image_token, str) or not isinstance(image_token_count, int):
-            raise TypeError(
-                f"expected a str image token and an int token count. got {type(image_token)} "
-                + f"and {type(image_token_count)}"
-            )
-        return image_token * image_token_count
+        self._task_text: TaskText = TaskText(self._processor)
 
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         image_inputs: BatchFeature = self._processor.image_processor(images=list(images), return_tensors="pt")
@@ -102,16 +94,10 @@ class Florence2Detector(OpenVocabularyDetector):
         return [LocationParser.parse(generated_text) for generated_text in generated_texts]
 
     def _tokenize_query(self, query_text: str) -> torch.Tensor:
-        task_prompt: str = self._processor.task_prompts_with_input[self.TASK_TOKEN].format(input=query_text.strip())
-        prompt_text: str = (
-            self._image_placeholder
-            + self._processor.tokenizer.bos_token
-            + task_prompt
-            + self._processor.tokenizer.eos_token
-        )
+        prompt_text: str = self._task_text.write(self.TASK_TOKEN, query_text.strip())
         encoding: BatchEncoding = self._processor.tokenizer(prompt_text, add_special_tokens=False, return_tensors="pt")
         input_ids: torch.Tensor = encoding["input_ids"]
-        return input_ids.to(self._runtime.device)
+        return self._runtime.to_device(input_ids)
 
     def _build_result(
         self,

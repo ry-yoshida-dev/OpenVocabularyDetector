@@ -5,7 +5,7 @@ from weakref import WeakKeyDictionary
 import torch
 
 from ..prompt import Prompt, PromptQuery, TextQuery, VisualQuery, VisualReference
-from .core import EmbeddingCache
+from .per_key import EmbeddingCache
 
 
 @dataclass

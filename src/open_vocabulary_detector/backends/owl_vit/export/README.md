@@ -1,8 +1,8 @@
-# exports
+# export
 
 ## Overview
 
-Export of detector graphs to ONNX, as files for ONNX Runtime or as a Triton model repository, and creation of detectors on the exported graphs. Reached through `DetectorSettings.export_onnx`, `DetectorSettings.export_triton` and `DetectorSettings.build` with `runtime: onnx` or `runtime: triton`, so importing the package loads neither `transformers`, ONNX Runtime nor `tritonclient`. OWL-ViT and OWLv2 are exported; the other backends fuse text and image inside one model or generate text.
+Export of OWL-ViT and OWLv2 to ONNX, as files for ONNX Runtime or as a Triton model repository, and creation of detectors on the exported graphs. `GraphExportSettings` of `inference_engine` chooses the runtime; `DetectorSettings.build` with `runtime: onnx` or `runtime: triton` opens an export. `owl_vit` does not import this package by itself, so running a checkpoint needs nothing of an export.
 
 ## Components
 
@@ -15,10 +15,15 @@ Export of detector graphs to ONNX, as files for ONNX Runtime or as a Triton mode
 ## Examples
 
 ```python
-settings.export_onnx(Path("exports/owlv2"))
+DetectorOnnxExporter().export(settings, Path("exports/owlv2"))
 detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
 
-settings.export_triton(Path("exports/owlv2_triton"), "owlv2")  # serve exports/owlv2_triton/model_repository
+# then serve exports/owlv2_triton/model_repository
+DetectorOnnxExporter().export(
+    settings,
+    Path("exports/owlv2_triton"),
+    GraphExportSettings(runtime=RuntimeKind.TRITON, triton_model_name_prefix="owlv2"),
+)
 detector = dataclasses.replace(
     settings, weights_path="exports/owlv2_triton", runtime=RuntimeKind.TRITON, triton_url="localhost:8000"
 ).build()

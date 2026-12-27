@@ -1,4 +1,4 @@
-from ..core import GroundingDetector
+from ..detector import GroundingDetector
 from ..separate_box_heads import MMGroundingDinoWithSeparateBoxHeads
 
 

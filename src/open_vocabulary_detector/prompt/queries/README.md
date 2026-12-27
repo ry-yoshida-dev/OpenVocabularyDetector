@@ -8,7 +8,7 @@ Query types a model scores boxes against: text phrases and reference images.
 
 | Component | Description |
 | --------- | ----------- |
-| [core.py](./core.py) | `PromptQuery`: type alias of every query type. |
+| [union.py](./union.py) | `PromptQuery`: type alias of every query type. |
 | [text.py](./text.py) | `TextQuery`: the phrase the model reads. |
 | [visual.py](./visual.py) | `VisualQuery`: reference images averaged into one query. |
 

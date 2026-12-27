@@ -3,7 +3,7 @@ from enum import StrEnum
 from ...detector import OpenVocabularyDetector
 from ...settings import DetectorSettings
 from ..checkpoint_config import CheckpointConfig
-from .detector import GroundingDinoDetector, MMGroundingDinoDetector
+from .detectors import GroundingDinoDetector, MMGroundingDinoDetector
 
 
 class GroundingDinoVariant(StrEnum):

@@ -3,11 +3,11 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import BoolArray, Float64Array, FloatArray, Int64Array
-from geometry import BboxCalculator, Box2D, Box2dConverter, Box2DFormat, Boxes2D
+from geometry import BboxCalculator, Box2D, Box2DFormat, Boxes2D
+from image_size import ImageSize
 
 from ..prompt import Prompt
 from .detection import Detection
-from .image_size import ImageSize
 
 
 @dataclass(frozen=True, eq=False)
@@ -88,12 +88,12 @@ class DetectionResult:
         DetectionResult
             Sanitized detections.
         """
-        boxes_xyxy: Float64Array = np.asarray(xyxy, dtype=np.float64).reshape(-1, 4).copy()
-        boxes_xyxy[:, [0, 2]] = boxes_xyxy[:, [0, 2]].clip(0.0, float(image_size.width))
-        boxes_xyxy[:, [1, 3]] = boxes_xyxy[:, [1, 3]].clip(0.0, float(image_size.height))
-        is_valid: BoolArray = (boxes_xyxy[:, 2] > boxes_xyxy[:, 0]) & (boxes_xyxy[:, 3] > boxes_xyxy[:, 1])
+        boxes: Boxes2D[Float64Array] = Boxes2D(
+            np.asarray(xyxy, dtype=np.float64).reshape(-1, 4), Box2DFormat.XYXY
+        ).clipped(image_size.width, image_size.height)
+        is_valid: BoolArray = boxes.is_valid()
         return cls(
-            boxes=Boxes2D.register(value=boxes_xyxy[is_valid], box2d_format=Box2DFormat.XYXY),
+            boxes=boxes[is_valid],
             confidences=np.asarray(confidences, dtype=np.float64)[is_valid],
             query_ids=np.asarray(query_ids, dtype=np.int64)[is_valid],
             prompt=prompt,
@@ -134,11 +134,12 @@ class DetectionResult:
             [image_size.width, image_size.height, image_size.width, image_size.height], dtype=np.float64
         )
         absolute_cxcywh: Float64Array = np.asarray(normalized_cxcywh, dtype=np.float64).reshape(-1, 4) * scale
-        xyxy: Float64Array = np.asarray(
-            Box2dConverter.convert_format(absolute_cxcywh, Box2DFormat.CXCYWH, Box2DFormat.XYXY), dtype=np.float64
-        )
         return cls.from_xyxy(
-            xyxy=xyxy, confidences=confidences, query_ids=query_ids, prompt=prompt, image_size=image_size
+            xyxy=Boxes2D(absolute_cxcywh, Box2DFormat.CXCYWH).to_format(Box2DFormat.XYXY),
+            confidences=confidences,
+            query_ids=query_ids,
+            prompt=prompt,
+            image_size=image_size,
         )
 
     @classmethod

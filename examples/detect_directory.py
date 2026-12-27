@@ -7,7 +7,8 @@ python examples/detect_directory.py IMAGE_DIR --backend yoloe --weights yoloe-26
 
 A class written as ``name:query,query`` (e.g. ``car:car,suv,taxi``) is queried by each phrase and reported as ``name``.
 A class given in several arguments collects the queries of every one. ``--runtime onnx`` or ``--runtime triton`` runs
-an export directory (``--weights``) written by ``DetectorSettings.export_onnx`` or ``DetectorSettings.export_triton``.
+an export directory (``--weights``) written for that runtime by
+``open_vocabulary_detector.backends.owl_vit.export.DetectorOnnxExporter``.
 """
 
 import argparse

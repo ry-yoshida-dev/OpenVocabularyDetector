@@ -115,6 +115,29 @@ class Prompt:
         """
         return frozenset(self._kind_of(query) for query in self.queries)
 
+    def check_kinds(self, supported_kinds: frozenset[PromptKind], model_name: str) -> None:
+        """
+        Check that a model accepts every query of the prompt.
+
+        Parameters
+        ----------
+        supported_kinds : frozenset[PromptKind]
+            Query kinds the model accepts.
+        model_name : str
+            Name of the model in the error message.
+
+        Raises
+        ------
+        ValueError
+            If the prompt has a query of another kind.
+        """
+        unsupported_kinds: frozenset[PromptKind] = self.kinds - supported_kinds
+        if unsupported_kinds:
+            raise ValueError(
+                f"{model_name} does not support {sorted(kind.value for kind in unsupported_kinds)} queries. "
+                + f"supported: {sorted(kind.value for kind in supported_kinds)}"
+            )
+
     @property
     def query_texts(self) -> tuple[str, ...]:
         """

@@ -1,6 +1,6 @@
 from transformers import GroundingDinoForObjectDetection
 
-from ..core import GroundingDetector
+from ..detector import GroundingDetector
 
 
 class GroundingDinoDetector(GroundingDetector[GroundingDinoForObjectDetection]):

@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 import torch
+from image_size import ImageSize
 from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import (
@@ -15,7 +16,7 @@ from transformers import (
 from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
-from ...result import DetectionResult, ImageSize
+from ...result import DetectionResult
 from ...settings import DetectorSettings
 from ..query_prediction import QueryPrediction
 from .active_caption import ActiveCaption
@@ -98,7 +99,7 @@ class GroundingDetector[ModelT: GroundingDinoForObjectDetection | MMGroundingDin
         with torch.inference_mode():
             outputs = self._model(
                 pixel_values=self._runtime.to_model_input(image_inputs["pixel_values"]),
-                pixel_mask=image_inputs["pixel_mask"].to(self._runtime.device),
+                pixel_mask=self._runtime.to_device(image_inputs["pixel_mask"]),
                 input_ids=tokenized_caption.input_ids.expand(batch_size, -1),
                 attention_mask=tokenized_caption.attention_mask.expand(batch_size, -1),
                 token_type_ids=tokenized_caption.token_type_ids.expand(batch_size, -1),

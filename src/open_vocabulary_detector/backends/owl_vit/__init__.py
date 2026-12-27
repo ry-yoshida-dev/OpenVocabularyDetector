@@ -1,6 +1,6 @@
 from .box_query_selector import OwlBoxQuerySelector
-from .core import OwlDetector
-from .detector import Owlv2Detector, OwlViTDetector
+from .detector import OwlDetector
+from .detectors import Owlv2Detector, OwlViTDetector
 from .image_encoder import OwlImageEncoder
 from .image_fitting import ImageFitting
 from .text_encoder import OwlTextEncoder

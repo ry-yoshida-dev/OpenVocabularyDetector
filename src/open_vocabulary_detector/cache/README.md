@@ -8,7 +8,7 @@ Query embeddings of OWL-ViT, OWLv2 and YOLOE, cached per text query and per visu
 
 | Component | Description |
 | --------- | ----------- |
-| [core.py](./core.py) | `EmbeddingCache`, embeddings computed per key and kept for later prompts. |
+| [per_key.py](./per_key.py) | `EmbeddingCache`, embeddings computed per key and kept for later prompts. |
 | [store.py](./store.py) | `QueryEmbeddingStore`, which assembles the query embeddings of a prompt from the caches. |
 
 ## Examples

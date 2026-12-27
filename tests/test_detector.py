@@ -37,10 +37,12 @@ class StubDetector(OpenVocabularyDetector):
     def __init__(self, settings: DetectorSettings) -> None:
         super().__init__(settings)
         self.mini_batch_sizes: list[int] = []
+        self.images: list[Image.Image] = []
         self.query_ids: list[int] = QUERY_IDS
 
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         self.mini_batch_sizes.append(len(images))
+        self.images.extend(images)
         batch_size: int = len(images)
         return self._postprocess(
             raw_detections=RawDetections(
@@ -74,6 +76,18 @@ def test_detect_images_thresholds_sorts_and_batches() -> None:
     assert results[0].confidences.tolist() == pytest.approx([0.9, 0.7, 0.6])
     assert results[0].class_ids.tolist() == [0, 0, 1]
     assert results[0].image_size == ImageSize(width=100, height=50)
+
+
+def test_images_are_converted_to_rgb() -> None:
+    detector: StubDetector = StubDetector(build_settings())
+    prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
+    rgb: Image.Image = Image.new("RGB", (3, 1), (10, 20, 30))
+    wide: Image.Image = Image.fromarray(np.array([[1000, 30000, 65535]], dtype=np.uint16))
+    transparent: Image.Image = Image.new("RGBA", (3, 1), (200, 0, 0, 0))
+    _ = detector.detect_images([rgb, wide, transparent], prompt)
+    assert detector.images[0] is rgb
+    assert np.asarray(detector.images[1])[0].tolist() == [[0] * 3, [115] * 3, [255] * 3]
+    assert np.asarray(detector.images[2])[0].tolist() == [[255] * 3] * 3
 
 
 def test_detect_applies_class_wise_nms() -> None:

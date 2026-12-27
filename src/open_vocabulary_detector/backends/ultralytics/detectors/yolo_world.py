@@ -6,7 +6,7 @@ from ultralytics.models.yolo.model import YOLOWorld
 from ....options import DetectorBackend
 from ....prompt import Prompt
 from ....settings import DetectorSettings
-from ..core import UltralyticsDetector
+from ..detector import UltralyticsDetector
 
 
 class YoloWorldDetector(UltralyticsDetector):

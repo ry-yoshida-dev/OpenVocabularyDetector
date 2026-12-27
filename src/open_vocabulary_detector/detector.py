@@ -3,11 +3,12 @@ from collections.abc import Iterator, Sequence
 from typing import ClassVar
 
 from array_type import BoolArray
+from image_size import ImageSize
 from PIL import Image
 
 from .options import DetectionThresholds, DetectorBackend
 from .prompt import Prompt, PromptKind
-from .result import DetectionResult, ImageSize, RawDetections
+from .result import DetectionResult, RawDetections
 from .settings import DetectorSettings
 
 
@@ -24,6 +25,9 @@ class OpenVocabularyDetector(ABC):
     Models score every query of the prompt, and each box keeps its best query. NMS then runs per output class,
     so boxes found by different queries of one class (``"suv"``, ``"taxi"``, a van reference image) collapse into
     the most confident one, which still records the query that matched.
+
+    Images of any mode are converted to RGB: transparent pixels are composited over white, and single-channel images of
+    more than 8 bits (16-bit, 32-bit integer or float) are stretched from their lowest to their highest value.
 
     Where a backend can, query embeddings are cached per text query and per visual reference,
     so prompts sharing queries or references do not recompute them.
@@ -147,19 +151,11 @@ class OpenVocabularyDetector(ABC):
         """
         if not images:
             raise ValueError("images must contain at least one image.")
-        self._validate_prompt(prompt)
+        prompt.check_kinds(self.supported_prompt_kinds, type(self).__name__)
         results: list[DetectionResult] = []
         for mini_batch in self._mini_batches(images):
             results.extend(self._detect_mini_batch([self._to_rgb(image) for image in mini_batch], prompt))
         return results
-
-    def _validate_prompt(self, prompt: Prompt) -> None:
-        unsupported_kinds: frozenset[PromptKind] = prompt.kinds - self.supported_prompt_kinds
-        if unsupported_kinds:
-            raise ValueError(
-                f"{type(self).__name__} does not support {sorted(kind.value for kind in unsupported_kinds)} queries. "
-                + f"supported: {sorted(kind.value for kind in self.supported_prompt_kinds)}"
-            )
 
     def _mini_batches(self, images: Sequence[Image.Image]) -> Iterator[Sequence[Image.Image]]:
         for start in range(0, len(images), self.batch_size):
@@ -167,7 +163,10 @@ class OpenVocabularyDetector(ABC):
 
     @staticmethod
     def _to_rgb(image: Image.Image) -> Image.Image:
-        return image if image.mode == "RGB" else image.convert("RGB")
+        # Imported here because it loads OpenCV and PyTorch, which importing this package does not need.
+        from image_container import HighBitDepth, PILImageContainer
+
+        return PILImageContainer.from_pil(image, high_bit_depth=HighBitDepth.STRETCH).value
 
     def _postprocess(
         self,

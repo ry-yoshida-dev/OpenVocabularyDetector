@@ -1,6 +1,7 @@
+from image_size import ImageSize
+
 from .detection import Detection
-from .detection_result import DetectionResult
-from .image_size import ImageSize
+from .per_image import DetectionResult
 from .raw_detections import RawDetections
 
 __all__ = [

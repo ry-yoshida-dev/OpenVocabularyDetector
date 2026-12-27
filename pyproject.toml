@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-vocabulary-detector"
-version = "0.0.1"
+version = "0.1.0"
 authors = [
   { name = "Ryuto Yoshida" },
 ]
@@ -23,6 +23,8 @@ dependencies = [
     "torchvision",
     "transformers>=5.0",
     "geometry>=0.3.0",
+    "image-container>=0.4.0",
+    "image-size>=0.1.0",
     "inference-engine>=0.2.0",
     "array-type>=0.1.0",
 ]
@@ -76,7 +78,7 @@ target-version = "py312"
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, array-utility = false, cartesian-axis-3d = false, dataclass-initializer = false, geometry = false, handedness-rotation = false, inference-engine = false, rotation = false, units = false}
+exclude-newer-package = {array-type = false, array-utility = false, cartesian-axis-3d = false, dataclass-initializer = false, geometry = false, handedness-rotation = false, image-container = false, image-size = false, inference-engine = false, rotation = false, units = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -85,4 +87,6 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
 geometry = {index = "ry-yoshida-dev"}
-inference-engine = {git = "https://github.com/ry-yoshida-dev/InferenceEngine.git", branch = "auto-refactoring"}
+image-container = {index = "ry-yoshida-dev"}
+image-size = {index = "ry-yoshida-dev"}
+inference-engine = {index = "ry-yoshida-dev"}

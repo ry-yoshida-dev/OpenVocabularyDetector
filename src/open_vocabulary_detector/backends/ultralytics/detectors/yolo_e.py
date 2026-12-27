@@ -11,7 +11,7 @@ from ....cache import QueryEmbeddingStore
 from ....options import DetectorBackend
 from ....prompt import Prompt, VisualReference
 from ....settings import DetectorSettings
-from ..core import UltralyticsDetector
+from ..detector import UltralyticsDetector
 
 
 class YoloEDetector(UltralyticsDetector):

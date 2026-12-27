@@ -1,10 +1,9 @@
-from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, override
 
 from inference_engine import ExportManifest
 
-from ..options import DetectorBackend
+from ....options import DetectorBackend
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -46,17 +45,10 @@ class DetectorExportManifest(ExportManifest):
     text_encoder: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         if self.text_token_limit <= 0:
             raise ValueError(f"text_token_limit must be positive. got {self.text_token_limit}")
-        super().__post_init__()
 
-    def recorded_graphs(self) -> Mapping[str, str]:
-        """
-        Name of every graph of the export.
-
-        Returns
-        -------
-        Mapping[str, str]
-            File names or Triton model names, by the role of the graph.
-        """
+    @override
+    def recorded_graphs(self) -> dict[str, str]:
         return {"image_encoder": self.image_encoder, "text_encoder": self.text_encoder}

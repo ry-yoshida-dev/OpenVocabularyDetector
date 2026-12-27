@@ -6,9 +6,12 @@ from inference_engine import GraphExporter, GraphExportSettings
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature
 
-from ..backends.owl_vit import OwlImageEncoder, OwlTextEncoder, OwlTowerModules, OwlVersion
-from ..options import DetectorBackend
-from ..settings import DetectorSettings
+from ....options import DetectorBackend
+from ....settings import DetectorSettings
+from ..image_encoder import OwlImageEncoder
+from ..text_encoder import OwlTextEncoder
+from ..tower_modules import OwlTowerModules
+from ..version import OwlVersion
 from .manifest import DetectorExportManifest
 
 
@@ -29,22 +32,23 @@ class DetectorOnnxExporter:
     TEXT_ENCODER_ROLE: ClassVar[str] = "text_encoder"
 
     def export(
-        self, settings: DetectorSettings, directory: Path, export_settings: GraphExportSettings
+        self, settings: DetectorSettings, directory: Path, export_settings: GraphExportSettings | None = None
     ) -> DetectorExportManifest:
         """
         Export the graphs of the checkpoint of ``settings``.
 
-        ``directory``, with the processor and manifest, is what a client loads. For Triton, the graphs are two models of
-        the repository in its ``TRITON_REPOSITORY_DIRECTORY``, which the server serves.
+        The settings then load the export with ``directory`` as ``weights_path`` and the exported ``runtime``.
+        Exporting needs the ``onnx`` extra.
 
         Parameters
         ----------
         settings : DetectorSettings
             Backend and checkpoint; ``device`` and ``precision`` are ignored, the graphs are float32.
         directory : Path
-            Directory to write; created when missing.
-        export_settings : GraphExportSettings
-            ONNX files or a Triton model repository, with the names and serving options of its models.
+            Directory to write; created when missing, and files of an earlier export are overwritten. A Triton model
+            repository goes into its ``DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY``.
+        export_settings : GraphExportSettings | None
+            Runtime to export for, with the names and serving options of Triton models; None exports for ONNX Runtime.
 
         Returns
         -------
@@ -57,21 +61,13 @@ class DetectorOnnxExporter:
             If ``settings.runtime`` is not ``PYTORCH``, the backend cannot be exported, or the Triton model names are
             not valid directory names.
         """
-        version: OwlVersion = self._version(settings)
-        return self._export(settings, version, directory, export_settings.exporter(directory, settings.weights_path))
-
-    def _version(self, settings: DetectorSettings) -> OwlVersion:
         settings.check_exportable()
         if settings.backend not in self.EXPORTABLE_BACKENDS:
             raise ValueError(
                 f"{settings.backend} detectors cannot be exported to ONNX. "
                 + f"exportable: {sorted(backend.value for backend in self.EXPORTABLE_BACKENDS)}"
             )
-        return OwlVersion.of_checkpoint(settings.weights_path)
-
-    def _export(
-        self, settings: DetectorSettings, version: OwlVersion, directory: Path, exporter: GraphExporter
-    ) -> DetectorExportManifest:
+        version: OwlVersion = OwlVersion.of_checkpoint(settings.weights_path)
         modules: OwlTowerModules = version.detector_class.load_modules(settings.weights_path)
         image_features: BatchFeature = modules.processor.image_processor(
             images=[Image.new("RGB", size) for size in self.EXAMPLE_IMAGE_SIZES], return_tensors="pt"
@@ -79,28 +75,29 @@ class DetectorOnnxExporter:
         text_features: BatchEncoding = modules.processor.tokenizer(
             list(self.EXAMPLE_QUERIES), padding="max_length", max_length=modules.text_token_limit, return_tensors="pt"
         )
-        image_graph: str = exporter.export(
-            self.IMAGE_ENCODER_ROLE,
-            modules.image_encoder,
-            self._example_inputs(image_features, OwlTowerModules.IMAGE_INPUT_NAMES),
-            OwlImageEncoder.OUTPUT_NAMES,
+        graphs: GraphExporter = (GraphExportSettings() if export_settings is None else export_settings).exporter(
+            directory, settings.weights_path
         )
-        text_graph: str = exporter.export(
-            self.TEXT_ENCODER_ROLE,
-            modules.text_encoder,
-            self._example_inputs(text_features, OwlTowerModules.TEXT_INPUT_NAMES),
-            OwlTextEncoder.OUTPUT_NAMES,
-        )
-        modules.processor.save_pretrained(directory)
         manifest: DetectorExportManifest = DetectorExportManifest(
             backend=settings.backend,
             model_type=version.value,
             text_token_limit=modules.text_token_limit,
             source_weights_path=settings.weights_path,
-            runtime=exporter.runtime,
-            image_encoder=image_graph,
-            text_encoder=text_graph,
+            runtime=graphs.runtime,
+            image_encoder=graphs.export(
+                self.IMAGE_ENCODER_ROLE,
+                modules.image_encoder,
+                self._example_inputs(image_features, OwlTowerModules.IMAGE_INPUT_NAMES),
+                OwlImageEncoder.OUTPUT_NAMES,
+            ),
+            text_encoder=graphs.export(
+                self.TEXT_ENCODER_ROLE,
+                modules.text_encoder,
+                self._example_inputs(text_features, OwlTowerModules.TEXT_INPUT_NAMES),
+                OwlTextEncoder.OUTPUT_NAMES,
+            ),
         )
+        modules.processor.save_pretrained(directory)
         manifest.write(directory)
         return manifest
 
