@@ -8,30 +8,36 @@ python examples/detect_directory.py IMAGE_DIR --backend yoloe --weights yoloe-26
 A class written as ``name:query,query`` (e.g. ``car:car,suv,taxi``) is queried by each phrase and reported as ``name``.
 A class given in several arguments collects the queries of every one. ``--runtime onnx`` or ``--runtime triton`` runs
 an export directory (``--weights``) written for that runtime by
-``open_vocabulary_detector.backends.owl_vit.export.DetectorOnnxExporter``.
+``open_vocabulary_detector.export.DetectorExporter``.
 """
 
 import argparse
 from pathlib import Path
 
+from inference_engine import (
+    Device,
+    OnnxAccelerator,
+    OnnxRuntimeOptions,
+    Precision,
+    RuntimeKind,
+    RuntimeSettings,
+    TensorRTOptions,
+    TritonProtocol,
+)
+from license_kit import License
+from model_downloader import WeightsSettings
 from PIL import Image
 
 from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
+    DetectorLoader,
     DetectorSettings,
-    Device,
-    OnnxAccelerator,
-    OnnxRuntimeOptions,
     OpenVocabularyDetector,
-    Precision,
     Prompt,
     PromptQuery,
-    RuntimeKind,
-    TensorRTOptions,
     TextQuery,
-    TritonProtocol,
     VisualQuery,
 )
 
@@ -94,6 +100,12 @@ def main() -> None:
     parser.add_argument("image_directory", type=Path)
     parser.add_argument("--backend", type=DetectorBackend, choices=list(DetectorBackend), required=True)
     parser.add_argument("--weights", required=True)
+    parser.add_argument(
+        "--license",
+        type=License,
+        default=None,
+        help="SPDX identifier of the license of weights the package does not pin",
+    )
     parser.add_argument("--classes", nargs="+", required=True)
     parser.add_argument("--confidence-threshold", type=float, default=0.25)
     parser.add_argument("--nms-iou-threshold", type=float, default=None)
@@ -127,28 +139,31 @@ def main() -> None:
     if not image_paths:
         raise FileNotFoundError(f"no images found in {image_directory}")
 
-    detector: OpenVocabularyDetector = DetectorSettings(
+    settings: DetectorSettings = DetectorSettings(
         backend=arguments.backend,
-        weights_path=arguments.weights,
+        weights=WeightsSettings(name=arguments.weights, license=arguments.license),
         thresholds=DetectionThresholds(
             confidence_threshold=arguments.confidence_threshold, nms_iou_threshold=arguments.nms_iou_threshold
         ),
-        batch_size=arguments.batch_size,
-        device=arguments.device,
-        precision=arguments.precision,
-        runtime=arguments.runtime,
-        onnx_runtime=OnnxRuntimeOptions(
-            accelerator=arguments.onnx_accelerator,
-            tensorrt=TensorRTOptions(
-                is_fp16_enabled=arguments.tensorrt_fp16,
-                engine_cache_directory=None
-                if arguments.tensorrt_engine_cache is None
-                else str(arguments.tensorrt_engine_cache),
+        execution=RuntimeSettings(
+            batch_size=arguments.batch_size,
+            device=arguments.device,
+            precision=arguments.precision,
+            runtime=arguments.runtime,
+            onnx_runtime=OnnxRuntimeOptions(
+                accelerator=arguments.onnx_accelerator,
+                tensorrt=TensorRTOptions(
+                    is_fp16_enabled=arguments.tensorrt_fp16,
+                    engine_cache_directory=None
+                    if arguments.tensorrt_engine_cache is None
+                    else str(arguments.tensorrt_engine_cache),
+                ),
             ),
+            triton_url=arguments.triton_url,
+            triton_protocol=arguments.triton_protocol,
         ),
-        triton_url=arguments.triton_url,
-        triton_protocol=arguments.triton_protocol,
-    ).build()
+    )
+    detector: OpenVocabularyDetector = DetectorLoader.load(settings)
     prompt: Prompt = parse_prompt(arguments.classes)
 
     images: list[Image.Image] = [Image.open(path) for path in image_paths]

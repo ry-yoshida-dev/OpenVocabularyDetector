@@ -1,7 +1,4 @@
+from .checkpoint_loader import OmDetTurboCheckpointLoader
 from .detector import OmDetTurboDetector
-from .prompt_encoding import PromptEncoding
 
-__all__ = [
-    "OmDetTurboDetector",
-    "PromptEncoding",
-]
+__all__ = ["OmDetTurboCheckpointLoader", "OmDetTurboDetector"]

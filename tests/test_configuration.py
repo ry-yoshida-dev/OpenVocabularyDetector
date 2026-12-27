@@ -1,51 +1,49 @@
-from dataclasses import asdict, fields
+from dataclasses import asdict
 from pathlib import Path
-from typing import cast
 
 import pytest
-import yaml
+from inference_engine import Precision, RuntimeKind, RuntimeSettings
+from model_downloader import WeightsSettings
+from omegaconf import OmegaConf
 
 import open_vocabulary_detector
 from open_vocabulary_detector import (
+    DETECTOR_PRESETS,
     DetectionThresholds,
     DetectorBackend,
+    DetectorLoader,
     DetectorSettings,
-    Device,
-    OnnxRuntimeOptions,
     PromptKind,
 )
 
 PRESET_DIRECTORY: Path = Path(open_vocabulary_detector.__file__).parent / "config"
 
 
-def load_preset_section(path: Path) -> dict[str, object]:
-    document: object = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert isinstance(document, dict)
-    # YAML mappings are untyped, so give the keys and values the widest type.
-    typed_document: dict[object, object] = cast(dict[object, object], document)
-    section: object = typed_document["detector"]
-    assert isinstance(section, dict)
-    typed_section: dict[object, object] = cast(dict[object, object], section)
-    return {str(key): value for key, value in typed_section.items()}
-
-
 def test_every_backend_has_presets() -> None:
-    preset_backends: set[str] = {path.parent.name for path in PRESET_DIRECTORY.glob("*/*.yaml")}
-    assert preset_backends == {backend.value for backend in DetectorBackend}
+    assert {name.partition("/")[0] for name in DETECTOR_PRESETS.names()} == {
+        backend.value for backend in DetectorBackend
+    }
 
 
-@pytest.mark.parametrize("path", sorted(PRESET_DIRECTORY.glob("*/*.yaml")), ids=lambda path: path.stem)
-def test_preset_matches_settings_schema(path: Path) -> None:
-    section: dict[str, object] = load_preset_section(path)
-    assert set(section) == {field.name for field in fields(DetectorSettings)}
-    assert section["backend"] == path.parent.name
-    assert section["device"] in {device.value for device in Device}
-    thresholds: object = section["thresholds"]
-    assert isinstance(thresholds, dict)
-    typed_thresholds: dict[object, object] = cast(dict[object, object], thresholds)
-    assert set(typed_thresholds) == {field.name for field in fields(DetectionThresholds)}
-    # Every ONNX Runtime option is written out at its default, so Hydra overrides of any of them need no "+".
-    assert section["onnx_runtime"] == asdict(OnnxRuntimeOptions())
+@pytest.mark.parametrize("name", DETECTOR_PRESETS.names())
+def test_preset_writes_every_field(name: str) -> None:
+    settings: DetectorSettings = DETECTOR_PRESETS.load(name)
+    assert name.startswith(f"{settings.backend}/")
+    document: object = OmegaConf.to_container(OmegaConf.load(PRESET_DIRECTORY / f"{name}.yaml"))
+    # Every option is written out at its default, so Hydra overrides of any of them need no "+".
+    assert document == {
+        "detector": {
+            "backend": settings.backend,
+            "weights": {
+                "name": settings.weights.name,
+                "license": None if settings.weights.license is None else settings.weights.license.value,
+                "revision": None,
+                "is_pickle_allowed": False,
+            },
+            "thresholds": asdict(settings.thresholds),
+            "execution": asdict(RuntimeSettings(batch_size=settings.execution.batch_size)),
+        }
+    }
 
 
 def test_backend_capabilities() -> None:
@@ -58,19 +56,18 @@ def test_backend_capabilities() -> None:
     assert DetectorBackend.YOLO_WORLD.supported_prompt_kinds == frozenset({PromptKind.TEXT})
 
 
-def test_invalid_settings_raise() -> None:
-    with pytest.raises(ValueError, match="batch_size"):
-        DetectorSettings(
-            backend=DetectorBackend.YOLOE,
-            weights_path="yoloe-26s-seg.pt",
-            thresholds=DetectionThresholds(confidence_threshold=0.25, nms_iou_threshold=0.7),
-            batch_size=0,
-        )
+def test_invalid_thresholds_raise() -> None:
     with pytest.raises(ValueError, match="confidence_threshold"):
         DetectionThresholds(confidence_threshold=1.5, nms_iou_threshold=None)
-    with pytest.raises(ValueError, match="weights_path"):
-        DetectorSettings(
-            backend=DetectorBackend.YOLOE,
-            weights_path=" ",
-            thresholds=DetectionThresholds(confidence_threshold=0.25, nms_iou_threshold=None),
-        )
+
+
+@pytest.mark.parametrize("runtime", [RuntimeKind.ONNX, RuntimeKind.TRITON])
+def test_backends_without_exports_refuse_the_runtimes_of_exports(runtime: RuntimeKind) -> None:
+    settings: DetectorSettings = DetectorSettings(
+        backend=DetectorBackend.FLORENCE2,
+        weights=WeightsSettings(name="not/downloaded"),
+        thresholds=DetectionThresholds(confidence_threshold=0.25, nms_iou_threshold=None),
+        execution=RuntimeSettings(runtime=runtime, precision=Precision.FLOAT32),
+    )
+    with pytest.raises(ValueError, match="runtime pytorch only"):
+        DetectorLoader.load(settings)

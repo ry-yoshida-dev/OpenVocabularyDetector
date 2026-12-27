@@ -1,15 +1,15 @@
-from typing import ClassVar
+from dataclasses import dataclass
+from typing import ClassVar, override
 
-from ultralytics.engine.model import Model
 from ultralytics.models.yolo.model import YOLOWorld
 
-from ....options import DetectorBackend
 from ....prompt import Prompt
-from ....settings import DetectorSettings
+from ...backend import DetectorBackend
 from ..detector import UltralyticsDetector
 
 
-class YoloWorldDetector(UltralyticsDetector):
+@dataclass(eq=False, kw_only=True)
+class YoloWorldDetector(UltralyticsDetector[YOLOWorld]):
     """
     YOLO-World detector backed by Ultralytics.
 
@@ -19,21 +19,6 @@ class YoloWorldDetector(UltralyticsDetector):
 
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.YOLO_WORLD
 
-    def __init__(self, settings: DetectorSettings) -> None:
-        """
-        Load the checkpoint.
-
-        Parameters
-        ----------
-        settings : DetectorSettings
-            YOLO-World checkpoint, batching, device and thresholds.
-        """
-        super().__init__(settings)
-        self._model: YOLOWorld = YOLOWorld(settings.weights_path)
-
-    @property
-    def model(self) -> Model:
-        return self._model
-
+    @override
     def _apply_prompt(self, prompt: Prompt) -> None:
-        self._model.set_classes(list(prompt.query_texts))
+        self.model.set_classes(list(prompt.query_texts))

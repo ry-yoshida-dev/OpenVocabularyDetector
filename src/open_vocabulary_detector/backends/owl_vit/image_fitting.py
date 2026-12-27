@@ -1,25 +1,24 @@
 from collections.abc import Sequence
-from enum import StrEnum
+from dataclasses import dataclass
 
 import torch
 from image_size import ImageSize
 
 
-class ImageFitting(StrEnum):
+@dataclass(frozen=True)
+class ImageFitting:
     """
     How an OWL processor fits an image into the square model input, which decides what predicted boxes are relative to.
 
     Attributes
     ----------
-    STRETCH : str
-        The image is resized to the input without padding (OWL-ViT), so input and image coordinates coincide.
-    PAD_TO_SQUARE : str
-        The image is padded at the bottom and right to a square before resizing (OWLv2), so the image covers only
-        the top-left part of the input.
+    is_padded_to_square : bool
+        True if the image is padded at the bottom and right to a square before resizing (OWLv2), so that it covers only
+        the top-left part of the input. False if it is stretched to the input (OWL-ViT), so that input and image
+        coordinates coincide.
     """
 
-    STRETCH = "stretch"
-    PAD_TO_SQUARE = "pad_to_square"
+    is_padded_to_square: bool
 
     def coverage(self, image_size: ImageSize) -> torch.Tensor:
         """
@@ -35,16 +34,12 @@ class ImageFitting(StrEnum):
         torch.Tensor
             ``(x, y, x, y)`` fractions of the input width and height taken by the image, shape (4,).
         """
-        match self:
-            case ImageFitting.STRETCH:
-                return torch.ones(4, dtype=torch.float32)
-            case ImageFitting.PAD_TO_SQUARE:
-                side: int = max(image_size.width, image_size.height)
-                width_fraction: float = image_size.width / side
-                height_fraction: float = image_size.height / side
-                return torch.tensor(
-                    [width_fraction, height_fraction, width_fraction, height_fraction], dtype=torch.float32
-                )
+        if not self.is_padded_to_square:
+            return torch.ones(4, dtype=torch.float32)
+        side: int = max(image_size.width, image_size.height)
+        width_fraction: float = image_size.width / side
+        height_fraction: float = image_size.height / side
+        return torch.tensor([width_fraction, height_fraction, width_fraction, height_fraction], dtype=torch.float32)
 
     def boxes_to_image(self, input_cxcywh: torch.Tensor, image_sizes: Sequence[ImageSize]) -> torch.Tensor:
         """

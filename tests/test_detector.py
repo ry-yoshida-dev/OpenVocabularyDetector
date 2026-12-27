@@ -1,9 +1,15 @@
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from typing import ClassVar
 
 import numpy as np
 import pytest
+import torch
 from geometry import Box2DFormat, Boxes2D
+from image_size import ImageSize
+from inference_engine import Device, RuntimeSettings
+from license_kit import License
+from model_downloader import WeightsSettings
 from PIL import Image
 
 from open_vocabulary_detector import (
@@ -11,15 +17,12 @@ from open_vocabulary_detector import (
     DetectionThresholds,
     DetectorBackend,
     DetectorSettings,
-    Device,
-    ImageSize,
     OpenVocabularyDetector,
     Prompt,
     TextQuery,
     VisualQuery,
     VisualReference,
 )
-from open_vocabulary_detector.result import RawDetections
 
 QUERY_BOXES: list[list[float]] = [
     [0.5, 0.5, 0.2, 0.2],
@@ -31,25 +34,22 @@ QUERY_CONFIDENCES: list[float] = [0.7, 0.9, 0.1, 0.6]
 QUERY_IDS: list[int] = [0, 0, 0, 1]
 
 
+@dataclass(eq=False, kw_only=True)
 class StubDetector(OpenVocabularyDetector):
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.GROUNDING_DINO
 
-    def __init__(self, settings: DetectorSettings) -> None:
-        super().__init__(settings)
-        self.mini_batch_sizes: list[int] = []
-        self.images: list[Image.Image] = []
-        self.query_ids: list[int] = QUERY_IDS
+    mini_batch_sizes: list[int] = field(default_factory=list[int])
+    images: list[Image.Image] = field(default_factory=list[Image.Image])
+    query_ids: list[int] = field(default_factory=QUERY_IDS.copy)
 
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         self.mini_batch_sizes.append(len(images))
         self.images.extend(images)
-        batch_size: int = len(images)
+        query_probabilities: torch.Tensor = torch.zeros(len(QUERY_BOXES), len(prompt.queries))
+        query_probabilities[torch.arange(len(QUERY_BOXES)), self.query_ids] = torch.tensor(QUERY_CONFIDENCES)
         return self._postprocess(
-            raw_detections=RawDetections(
-                normalized_cxcywh=np.array([QUERY_BOXES] * batch_size, dtype=np.float64),
-                confidences=np.array([QUERY_CONFIDENCES] * batch_size, dtype=np.float64),
-                query_ids=np.array([self.query_ids] * batch_size, dtype=np.int64),
-            ),
+            query_probabilities=query_probabilities.expand(len(images), -1, -1),
+            normalized_cxcywh=torch.tensor(QUERY_BOXES).expand(len(images), -1, -1),
             prompt=prompt,
             image_sizes=[ImageSize.from_image(image) for image in images],
         )
@@ -60,15 +60,14 @@ def build_settings(
 ) -> DetectorSettings:
     return DetectorSettings(
         backend=backend,
-        weights_path="stub",
+        weights=WeightsSettings(name="stub"),
         thresholds=DetectionThresholds(confidence_threshold=0.5, nms_iou_threshold=nms_iou_threshold),
-        batch_size=2,
-        device=Device.CPU,
+        execution=RuntimeSettings(batch_size=2, device=Device.CPU),
     )
 
 
 def test_detect_images_thresholds_sorts_and_batches() -> None:
-    detector: StubDetector = StubDetector(build_settings())
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
     images: list[Image.Image] = [Image.new("L", (100, 50))] * 5
     results: list[DetectionResult] = detector.detect_images(images, Prompt.from_class_names(("cat", "dog")))
     assert detector.mini_batch_sizes == [2, 2, 1]
@@ -79,7 +78,7 @@ def test_detect_images_thresholds_sorts_and_batches() -> None:
 
 
 def test_images_are_converted_to_rgb() -> None:
-    detector: StubDetector = StubDetector(build_settings())
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
     prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
     rgb: Image.Image = Image.new("RGB", (3, 1), (10, 20, 30))
     wide: Image.Image = Image.fromarray(np.array([[1000, 30000, 65535]], dtype=np.uint16))
@@ -91,13 +90,13 @@ def test_images_are_converted_to_rgb() -> None:
 
 
 def test_detect_applies_class_wise_nms() -> None:
-    detector: StubDetector = StubDetector(build_settings(nms_iou_threshold=0.5))
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings(nms_iou_threshold=0.5))
     result: DetectionResult = detector.detect(Image.new("RGB", (100, 50)), Prompt.from_class_names(("cat", "dog")))
     assert result.confidences.tolist() == pytest.approx([0.9, 0.6])
 
 
 def test_queries_of_one_class_are_merged_by_class_wise_nms() -> None:
-    detector: StubDetector = StubDetector(build_settings(nms_iou_threshold=0.5))
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings(nms_iou_threshold=0.5))
     detector.query_ids = [1, 2, 0, 3]
     prompt: Prompt = Prompt.from_texts({"car": ("car", "suv", "taxi"), "dog": ("dog",)})
     result: DetectionResult = detector.detect(Image.new("RGB", (100, 50)), prompt)
@@ -110,7 +109,7 @@ def test_queries_of_one_class_are_merged_by_class_wise_nms() -> None:
 
 
 def test_queries_are_kept_without_nms() -> None:
-    detector: StubDetector = StubDetector(build_settings())
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
     detector.query_ids = [1, 2, 0, 3]
     prompt: Prompt = Prompt.from_texts({"car": ("car", "suv", "taxi"), "dog": ("dog",)})
     result: DetectionResult = detector.detect(Image.new("RGB", (100, 50)), prompt)
@@ -132,7 +131,7 @@ def build_mixed_prompt() -> Prompt:
 
 
 def test_unsupported_query_kind_is_rejected_before_inference() -> None:
-    detector: StubDetector = StubDetector(build_settings())
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
     with pytest.raises(ValueError, match=r"does not support \['visual'\] queries"):
         detector.detect(Image.new("RGB", (100, 50)), build_mixed_prompt())
     assert detector.mini_batch_sizes == []
@@ -144,7 +143,9 @@ class VisualStubDetector(StubDetector):
 
 
 def test_text_and_visual_queries_of_one_class_are_merged() -> None:
-    detector: VisualStubDetector = VisualStubDetector(build_settings(DetectorBackend.OWL_VIT, nms_iou_threshold=0.5))
+    detector: VisualStubDetector = VisualStubDetector(
+        license=License.MIT, settings=build_settings(DetectorBackend.OWL_VIT, nms_iou_threshold=0.5)
+    )
     detector.query_ids = [1, 2, 0, 3]
     prompt: Prompt = build_mixed_prompt()
     result: DetectionResult = detector.detect(Image.new("RGB", (100, 50)), prompt)
@@ -157,13 +158,21 @@ def test_text_and_visual_queries_of_one_class_are_merged() -> None:
 
 def test_settings_of_another_backend_are_rejected() -> None:
     with pytest.raises(ValueError, match="needs grounding_dino settings"):
-        StubDetector(build_settings(backend=DetectorBackend.YOLOE))
+        StubDetector(license=License.MIT, settings=build_settings(backend=DetectorBackend.YOLOE))
 
 
-def test_raw_detections_validate_shapes() -> None:
-    with pytest.raises(ValueError, match="query_ids must have shape"):
-        RawDetections(
-            normalized_cxcywh=np.zeros((1, 2, 4)),
-            confidences=np.zeros((1, 2)),
-            query_ids=np.zeros((1, 3), dtype=np.int64),
+class MismatchedDetector(StubDetector):
+    def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
+        return self._postprocess(
+            query_probabilities=torch.zeros(1, 3, 1),
+            normalized_cxcywh=torch.zeros(1, 2, 4),
+            prompt=prompt,
+            image_sizes=[ImageSize.from_image(image) for image in images],
+        )
+
+
+def test_boxes_and_probabilities_of_different_counts_are_rejected() -> None:
+    with pytest.raises(ValueError, match="must have shapes"):
+        MismatchedDetector(license=License.MIT, settings=build_settings()).detect(
+            Image.new("RGB", (4, 4)), Prompt.from_class_names(("cat",))
         )

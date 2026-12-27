@@ -1,5 +1,7 @@
 from abc import abstractmethod
 from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import ClassVar, override
 
 import numpy as np
 import torch
@@ -11,11 +13,11 @@ from ultralytics.engine.results import Results
 
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt
-from ...result import DetectionResult
-from ...settings import DetectorSettings
+from ...results import DetectionResult
 
 
-class UltralyticsDetector(OpenVocabularyDetector):
+@dataclass(eq=False, kw_only=True)
+class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     """
     Base of detectors whose queries are baked into an Ultralytics model.
 
@@ -25,43 +27,21 @@ class UltralyticsDetector(OpenVocabularyDetector):
     inside Ultralytics (YOLOE would otherwise switch to class-agnostic NMS); the predicted query ids are then
     folded into output classes and NMS runs again per class, like every other backend.
     Ultralytics keeps at most 300 detections per image, a limit end-to-end heads fix inside the model.
+
+    Attributes
+    ----------
+    model : ModelT
+        Loaded Ultralytics model.
+    runtime : TorchRuntime
+        Device Ultralytics runs the model on.
     """
 
-    DISABLED_NMS_IOU_THRESHOLD: float = 1.0
-    HALF_PRECISION_QUANTIZE_BITS: int = 16
+    DISABLED_NMS_IOU_THRESHOLD: ClassVar[float] = 1.0
+    HALF_PRECISION_QUANTIZE_BITS: ClassVar[int] = 16
 
-    def __init__(self, settings: DetectorSettings) -> None:
-        """
-        Parameters
-        ----------
-        settings : DetectorSettings
-            Weights, batching, device, precision and thresholds.
-
-        Raises
-        ------
-        ValueError
-            If ``settings.precision`` is ``BFLOAT16``, which Ultralytics prediction does not offer.
-        """
-        if settings.precision is Precision.BFLOAT16:
-            raise ValueError("Ultralytics runs in float32 or float16 only; bfloat16 is not supported.")
-        super().__init__(settings)
-        self._runtime: TorchRuntime = TorchRuntime(settings.device, settings.precision)
-        self._quantize_bits: int | None = (
-            self.HALF_PRECISION_QUANTIZE_BITS if settings.precision is Precision.FLOAT16 else None
-        )
-        self._active_prompt: Prompt | None = None
-
-    @property
-    @abstractmethod
-    def model(self) -> Model:
-        """
-        Underlying Ultralytics model.
-
-        Returns
-        -------
-        Model
-            Loaded model.
-        """
+    model: ModelT
+    runtime: TorchRuntime
+    _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
 
     @abstractmethod
     def _apply_prompt(self, prompt: Prompt) -> None:
@@ -79,21 +59,24 @@ class UltralyticsDetector(OpenVocabularyDetector):
             self._apply_prompt(prompt)
             self._active_prompt = prompt
 
+    @override
     def _detect_mini_batch(
         self,
         images: Sequence[Image.Image],
         prompt: Prompt,
     ) -> list[DetectionResult]:
         self._activate(prompt)
-        nms_iou_threshold: float | None = self.thresholds.nms_iou_threshold
+        nms_iou_threshold: float | None = self.settings.thresholds.nms_iou_threshold
         predictions: list[Results] = [
             prediction
             for prediction in self.model.predict(
                 source=list(images),
-                conf=self.thresholds.confidence_threshold,
+                conf=self.settings.thresholds.confidence_threshold,
                 iou=self.DISABLED_NMS_IOU_THRESHOLD if nms_iou_threshold is None else nms_iou_threshold,
-                device=self._runtime.device.type,
-                quantize=self._quantize_bits,
+                device=self.runtime.device.type,
+                quantize=self.HALF_PRECISION_QUANTIZE_BITS
+                if self.settings.execution.precision is Precision.FLOAT16
+                else None,
                 agnostic_nms=False,
                 verbose=False,
             )

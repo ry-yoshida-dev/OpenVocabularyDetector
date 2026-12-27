@@ -9,4 +9,5 @@ OmDet-Turbo through `transformers` (`DetectorBackend.OMDET_TURBO`), with text qu
 | Component | Description |
 | --------- | ----------- |
 | [detector.py](./detector.py) | `OmDetTurboDetector`. |
-| [prompt_encoding.py](./prompt_encoding.py) | `PromptEncoding`, the tokenized current prompt. |
+| [checkpoint_loader.py](./checkpoint_loader.py) | `OmDetTurboCheckpointLoader`, which loads its checkpoint. |
+| [weights.py](./weights.py) | `OMDET_TURBO_WEIGHTS`, the pinned checkpoint with its license and training datasets. |

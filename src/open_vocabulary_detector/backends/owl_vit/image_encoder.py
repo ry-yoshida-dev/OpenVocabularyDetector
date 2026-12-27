@@ -10,9 +10,10 @@ class OwlImageEncoder(torch.nn.Module):
 
     The class head of OWL scores a patch against a query by the cosine similarity of their embeddings, shifted and
     scaled per patch; the module returns the patch class embeddings and that shift and scale, so the queries stay out
-    of the graph and can change with every prompt. The class embeddings are unnormalized, as visual queries need.
+    of the module and can change with every prompt. The class embeddings are unnormalized, as visual queries need.
     """
 
+    INPUT_NAMES: ClassVar[tuple[str, ...]] = ("pixel_values",)
     OUTPUT_NAMES: ClassVar[tuple[str, ...]] = ("boxes", "class_embeddings", "logit_shift", "logit_scale")
 
     def __init__(self, model: OwlViTForObjectDetection | Owlv2ForObjectDetection) -> None:

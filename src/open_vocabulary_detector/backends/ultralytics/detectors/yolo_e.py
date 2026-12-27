@@ -1,20 +1,20 @@
 from collections.abc import Sequence
-from typing import ClassVar
+from dataclasses import dataclass, field
+from typing import ClassVar, override
 
 import numpy as np
 import torch
-from ultralytics.engine.model import Model
 from ultralytics.models.yolo.model import YOLOE
 from ultralytics.models.yolo.yoloe import YOLOEVPDetectPredictor
 
 from ....cache import QueryEmbeddingStore
-from ....options import DetectorBackend
 from ....prompt import Prompt, VisualReference
-from ....settings import DetectorSettings
+from ...backend import DetectorBackend
 from ..detector import UltralyticsDetector
 
 
-class YoloEDetector(UltralyticsDetector):
+@dataclass(eq=False, kw_only=True)
+class YoloEDetector(UltralyticsDetector[YOLOE]):
     """
     YOLOE detector backed by Ultralytics, with text and visual queries.
 
@@ -27,32 +27,23 @@ class YoloEDetector(UltralyticsDetector):
 
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.YOLOE
 
-    def __init__(self, settings: DetectorSettings) -> None:
-        """
-        Load the checkpoint.
+    _visual_prompt_predictor: YOLOEVPDetectPredictor | None = field(default=None, init=False, repr=False)
+    _query_embeddings: QueryEmbeddingStore = field(init=False, repr=False)
 
-        Parameters
-        ----------
-        settings : DetectorSettings
-            YOLOE checkpoint, batching, device and thresholds.
-        """
-        super().__init__(settings)
-        self._model: YOLOE = YOLOE(settings.weights_path)
-        self._visual_prompt_predictor: YOLOEVPDetectPredictor | None = None
-        self._query_embeddings: QueryEmbeddingStore = QueryEmbeddingStore(
+    @override
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self._query_embeddings = QueryEmbeddingStore(
             embed_texts=self._embed_texts, embed_references=self._embed_references
         )
 
-    @property
-    def model(self) -> Model:
-        return self._model
-
+    @override
     def _apply_prompt(self, prompt: Prompt) -> None:
         embeddings: torch.Tensor = self._query_embeddings.embed(prompt)
-        self._model.set_classes(list(prompt.query_names), embeddings.unsqueeze(0))
+        self.model.set_classes(list(prompt.query_names), embeddings.unsqueeze(0))
 
     def _embed_texts(self, text_queries: Sequence[str]) -> list[torch.Tensor]:
-        text_embeddings: torch.Tensor | None = self._model.get_text_pe(list(text_queries))
+        text_embeddings: torch.Tensor | None = self.model.get_text_pe(list(text_queries))
         if text_embeddings is None:
             raise TypeError(f"YOLOE returned no text embeddings for {list(text_queries)}")
         return list(text_embeddings.reshape(len(text_queries), -1).float())
@@ -71,14 +62,14 @@ class YoloEDetector(UltralyticsDetector):
         if self._visual_prompt_predictor is None:
             predictor: YOLOEVPDetectPredictor = YOLOEVPDetectPredictor(
                 overrides={
-                    "task": self._model.task,
+                    "task": self.model.task,
                     "mode": "predict",
                     "save": False,
                     "verbose": False,
                     "batch": 1,
-                    "device": self._runtime.device.type,
+                    "device": self.runtime.device.type,
                 }
             )
-            predictor.setup_model(model=self._model.model, verbose=False)
+            predictor.setup_model(model=self.model.model, verbose=False)
             self._visual_prompt_predictor = predictor
         return self._visual_prompt_predictor

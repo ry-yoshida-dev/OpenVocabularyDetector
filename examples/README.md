@@ -14,7 +14,7 @@ Runnable scripts using the package.
 
 ```bash
 python examples/detect_directory.py images/ --backend yoloe --weights yoloe-26s-seg.pt --classes person bicycle
-python examples/detect_directory.py images/ --backend grounding_dino --weights IDEA-Research/grounding-dino-tiny \
+python examples/detect_directory.py images/ --backend grounding_dino --weights grounding-dino-tiny \
     --classes "man riding a bicycle" bicycle "car:car,suv,van,taxi"
 python examples/detect_directory.py images/ --backend owl_vit --weights exports/owlv2 --runtime onnx --classes cat dog
 python examples/detect_directory.py images/ --backend owl_vit --weights exports/owlv2 --runtime onnx --device cuda \
