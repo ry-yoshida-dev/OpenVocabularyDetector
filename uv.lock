@@ -14,7 +14,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-20T07:02:00.739583Z"
+exclude-newer = "2026-12-20T07:02:04.637372Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -2509,7 +2509,7 @@ wheels = [
 
 [[package]]
 name = "open-vocabulary-detector"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
