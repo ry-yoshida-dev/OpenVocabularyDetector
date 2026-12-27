@@ -19,13 +19,14 @@ exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
 handedness-rotation = false
-rotation = false
+array-utility = false
+dataclass-initializer = false
 inference-engine = false
 units = false
 geometry = false
 array-type = false
-dataclass-initializer = false
 cartesian-axis-3d = false
+rotation = false
 
 [[package]]
 name = "aiohappyeyeballs"
@@ -1325,14 +1326,10 @@ wheels = [
 [[package]]
 name = "inference-engine"
 version = "0.1.0"
-source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+source = { git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?branch=auto-refactoring#0111a5deda775b8ec27548050c451ae496ee4fd9" }
 dependencies = [
     { name = "numpy" },
     { name = "torch" },
-]
-sdist = { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.1.0/inference_engine-0.1.0.tar.gz", hash = "sha256:8302833e104e1cc9bb4dde16315d163527d11aa1300786053ef5085cbe22e6d9" }
-wheels = [
-    { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.1.0/inference_engine-0.1.0-py3-none-any.whl", hash = "sha256:6f6eaff1e6abb17ecac93f21855b99a54817bbe5ba3edda75a6862d4a08121a7" },
 ]
 
 [package.optional-dependencies]
@@ -2482,9 +2479,9 @@ requires-dist = [
     { name = "basedpyright", marker = "extra == 'dev'" },
     { name = "clip", marker = "extra == 'ultralytics'", git = "https://github.com/ultralytics/CLIP.git" },
     { name = "geometry", specifier = ">=0.3.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "inference-engine", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?branch=auto-refactoring" },
+    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?branch=auto-refactoring" },
+    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", git = "https://github.com/ry-yoshida-dev/InferenceEngine.git?branch=auto-refactoring" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "numpy" },
     { name = "open-vocabulary-detector", extras = ["onnx", "triton"], marker = "extra == 'dev'" },
