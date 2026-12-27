@@ -50,5 +50,5 @@ class DetectorExportManifest(ExportManifest):
             raise ValueError(f"text_token_limit must be positive. got {self.text_token_limit}")
 
     @override
-    def recorded_graphs(self) -> dict[str, str]:
+    def recorded_models(self) -> dict[str, str]:
         return {"image_encoder": self.image_encoder, "text_encoder": self.text_encoder}

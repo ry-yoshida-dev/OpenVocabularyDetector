@@ -14,8 +14,8 @@ from open_vocabulary_detector import (
     DetectorBackend,
     DetectorSettings,
     Device,
-    GraphExportSettings,
     OnnxAccelerator,
+    OnnxExportSettings,
     OnnxRuntimeOptions,
     OpenVocabularyDetector,
     Precision,
@@ -28,6 +28,7 @@ from open_vocabulary_detector import (
     VisualReference,
 )
 from open_vocabulary_detector.backends.owl_vit.export import DetectorExportManifest, DetectorOnnxExporter
+from open_vocabulary_detector.backends.owl_vit.export.source import DetectorExportSource
 
 RANDOM: np.random.Generator = np.random.default_rng(4)
 IMAGES: list[Image.Image] = [
@@ -93,7 +94,7 @@ def triton_exports(checkpoint_directory: Path, tmp_path_factory: pytest.TempPath
         DetectorOnnxExporter().export(
             torch_settings(checkpoint_directory / version),
             directories[version],
-            GraphExportSettings(runtime=RuntimeKind.TRITON),
+            OnnxExportSettings(runtime=RuntimeKind.TRITON),
         )
     return directories
 
@@ -149,7 +150,7 @@ def test_triton_export_takes_a_prefix_and_serving_options(checkpoint_directory: 
     manifest: DetectorExportManifest = DetectorOnnxExporter().export(
         torch_settings(checkpoint_directory / "owlv2"),
         tmp_path,
-        GraphExportSettings(
+        OnnxExportSettings(
             runtime=RuntimeKind.TRITON,
             triton_model_name_prefix="detector",
             triton_model=TritonModelConfig(max_batch_size=4, tensorrt_precision=Precision.FLOAT16),
@@ -157,7 +158,7 @@ def test_triton_export_takes_a_prefix_and_serving_options(checkpoint_directory: 
     )
     assert DetectorExportManifest.read(tmp_path) == manifest
     assert manifest.runtime is RuntimeKind.TRITON
-    assert manifest.image_encoder == "detector_" + DetectorOnnxExporter.IMAGE_ENCODER_ROLE
+    assert manifest.image_encoder == "detector_" + DetectorExportSource.IMAGE_ENCODER_ROLE
     repository: Path = tmp_path / DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY
     assert sorted(path.name for path in repository.iterdir()) == ["detector_image_encoder", "detector_text_encoder"]
     config: str = (repository / manifest.image_encoder / "config.pbtxt").read_text(encoding="utf-8")

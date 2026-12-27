@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import ClassVar
 
-from inference_engine import TorchGraphRuntime, TorchRuntime
+from inference_engine import TorchModelRuntime, TorchRuntime
 from transformers import Owlv2Processor, OwlViTProcessor
 
 from .image_encoder import OwlImageEncoder
@@ -46,14 +46,14 @@ class OwlTowerModules:
         Returns
         -------
         OwlTowers
-            Towers backed by ``TorchGraphRuntime``.
+            Towers backed by ``TorchModelRuntime``.
         """
         return OwlTowers(
             processor=self.processor,
-            image_encoder=TorchGraphRuntime(
+            image_encoder=TorchModelRuntime(
                 self.image_encoder, runtime, self.IMAGE_INPUT_NAMES, OwlImageEncoder.OUTPUT_NAMES
             ),
-            text_encoder=TorchGraphRuntime(
+            text_encoder=TorchModelRuntime(
                 self.text_encoder, runtime, self.TEXT_INPUT_NAMES, OwlTextEncoder.OUTPUT_NAMES
             ),
             text_token_limit=self.text_token_limit,

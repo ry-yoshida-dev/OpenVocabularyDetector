@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from inference_engine import GraphRuntime
+from inference_engine import ModelRuntime
 from transformers import Owlv2Processor, OwlViTProcessor
 
 
@@ -13,9 +13,9 @@ class OwlTowers:
     ----------
     processor : OwlViTProcessor | Owlv2Processor
         Processor of the checkpoint.
-    image_encoder : GraphRuntime
+    image_encoder : ModelRuntime
         ``pixel_values`` to the outputs of ``OwlImageEncoder``.
-    text_encoder : GraphRuntime
+    text_encoder : ModelRuntime
         ``input_ids`` and ``attention_mask`` to the output of ``OwlTextEncoder``.
     text_token_limit : int
         Number of tokens the text graph reads, padding included.
@@ -27,8 +27,8 @@ class OwlTowers:
     """
 
     processor: OwlViTProcessor | Owlv2Processor
-    image_encoder: GraphRuntime
-    text_encoder: GraphRuntime
+    image_encoder: ModelRuntime
+    text_encoder: ModelRuntime
     text_token_limit: int
 
     def __post_init__(self) -> None:

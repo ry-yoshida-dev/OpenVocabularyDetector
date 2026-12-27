@@ -5,7 +5,7 @@ from typing import ClassVar
 import numpy as np
 import torch
 from image_size import ImageSize
-from inference_engine import Array, GraphRuntime, TorchRuntime
+from inference_engine import Array, ModelRuntime, TorchRuntime
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -214,13 +214,13 @@ class OwlDetector(OpenVocabularyDetector):
         return self._run(self._towers.image_encoder, features)
 
     @staticmethod
-    def _run(graph: GraphRuntime, features: Mapping[str, object]) -> dict[str, torch.Tensor]:
+    def _run(graph: ModelRuntime, features: Mapping[str, object]) -> dict[str, torch.Tensor]:
         """
         Run a graph on the arrays it declares out of a processor output.
 
         Parameters
         ----------
-        graph : GraphRuntime
+        graph : ModelRuntime
             Image or text graph.
         features : Mapping[str, object]
             Output of the image processor or tokenizer, as NumPy arrays.

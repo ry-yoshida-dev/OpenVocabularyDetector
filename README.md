@@ -94,12 +94,12 @@ detector = dataclasses.replace(
 Or export it as a Triton model repository, serve it, and detect through the server; the export directory keeps the processor the client needs:
 
 ```python
-from open_vocabulary_detector import GraphExportSettings, Precision, TritonModelConfig, TritonProtocol
+from open_vocabulary_detector import OnnxExportSettings, Precision, TritonModelConfig, TritonProtocol
 
 DetectorOnnxExporter().export(
     settings,
     Path("exports/owlv2_triton"),
-    GraphExportSettings(
+    OnnxExportSettings(
         runtime=RuntimeKind.TRITON,
         triton_model_name_prefix="owlv2",
         triton_model=TritonModelConfig(tensorrt_precision=Precision.FLOAT16),

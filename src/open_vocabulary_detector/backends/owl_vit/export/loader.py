@@ -43,18 +43,14 @@ class DetectorExportLoader:
         manifest: DetectorExportManifest = DetectorExportManifest.read(directory)
         if manifest.backend is not settings.backend:
             raise ValueError(f"{directory} was exported from a {manifest.backend} checkpoint, not {settings.backend}.")
-        if manifest.runtime is not settings.runtime:
-            raise ValueError(
-                f"{directory} was exported for runtime {manifest.runtime}, not {settings.runtime}; "
-                + "export the checkpoint again for this runtime."
-            )
+        manifest.check_runtime(settings.runtime, directory)
         processor: object = cast(object, AutoProcessor.from_pretrained(directory))
         if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
             raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
         towers: OwlTowers = OwlTowers(
             processor=processor,
-            image_encoder=settings.open_graph(directory, manifest.image_encoder),
-            text_encoder=settings.open_graph(directory, manifest.text_encoder),
+            image_encoder=settings.open_model(directory, manifest.image_encoder),
+            text_encoder=settings.open_model(directory, manifest.text_encoder),
             text_token_limit=manifest.text_token_limit,
         )
         return OwlVersion(manifest.model_type).detector_class(settings, towers)

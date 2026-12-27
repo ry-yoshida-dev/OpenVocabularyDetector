@@ -2,7 +2,7 @@
 
 ## Overview
 
-OWL-ViT and OWLv2 through `transformers` (`DetectorBackend.OWL_VIT`), with text and visual queries, also mixed. The checkpoint's `model_type` selects the version. The image and text sides are separate graphs run by any `GraphRuntime`, so PyTorch, ONNX Runtime and Triton share the scoring.
+OWL-ViT and OWLv2 through `transformers` (`DetectorBackend.OWL_VIT`), with text and visual queries, also mixed. The checkpoint's `model_type` selects the version. The image and text sides are separate graphs run by any `ModelRuntime`, so PyTorch, ONNX Runtime and Triton share the scoring.
 
 ## Components
 
