@@ -7,6 +7,11 @@ the API.
 
 ## [Unreleased]
 
+### Added
+
+- `OpenVocabularyDetector.detect_images(images, prompt, batch_size=...)`: the most images per forward pass, instead of
+  `settings.batch_size`.
+
 ### Changed
 
 - **Breaking:** `DetectorOnnxExporter.export` takes the `OnnxExportSettings` of

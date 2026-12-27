@@ -128,7 +128,9 @@ class OpenVocabularyDetector(ABC):
         """
         return self.detect_images([image], prompt)[0]
 
-    def detect_images(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
+    def detect_images(
+        self, images: Sequence[Image.Image], prompt: Prompt, *, batch_size: int | None = None
+    ) -> list[DetectionResult]:
         """
         Detect the prompt classes in many images, processed in mini-batches.
 
@@ -138,11 +140,13 @@ class OpenVocabularyDetector(ABC):
             Input images of arbitrary size and mode.
         prompt : Prompt
             Classes to detect.
+        batch_size : int | None
+            Most images per forward pass; None for ``settings.batch_size``.
 
         Raises
         ------
         ValueError
-            If ``images`` is empty or the prompt uses an unsupported query kind.
+            If ``images`` is empty, ``batch_size`` is not positive, or the prompt uses an unsupported query kind.
 
         Returns
         -------
@@ -151,15 +155,18 @@ class OpenVocabularyDetector(ABC):
         """
         if not images:
             raise ValueError("images must contain at least one image.")
+        if batch_size is not None and batch_size <= 0:
+            raise ValueError(f"batch_size must be positive. got {batch_size}")
         prompt.check_kinds(self.supported_prompt_kinds, type(self).__name__)
         results: list[DetectionResult] = []
-        for mini_batch in self._mini_batches(images):
+        for mini_batch in self._mini_batches(images, self.batch_size if batch_size is None else batch_size):
             results.extend(self._detect_mini_batch([self._to_rgb(image) for image in mini_batch], prompt))
         return results
 
-    def _mini_batches(self, images: Sequence[Image.Image]) -> Iterator[Sequence[Image.Image]]:
-        for start in range(0, len(images), self.batch_size):
-            yield images[start : start + self.batch_size]
+    @staticmethod
+    def _mini_batches(images: Sequence[Image.Image], batch_size: int) -> Iterator[Sequence[Image.Image]]:
+        for start in range(0, len(images), batch_size):
+            yield images[start : start + batch_size]
 
     @staticmethod
     def _to_rgb(image: Image.Image) -> Image.Image:

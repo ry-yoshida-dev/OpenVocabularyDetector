@@ -67,6 +67,16 @@ def build_settings(
     )
 
 
+def test_detect_images_takes_a_batch_size_of_its_own() -> None:
+    detector: StubDetector = StubDetector(build_settings())
+    images: list[Image.Image] = [Image.new("L", (100, 50))] * 5
+    prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
+    assert len(detector.detect_images(images, prompt, batch_size=4)) == 5
+    assert detector.mini_batch_sizes == [4, 1]
+    with pytest.raises(ValueError, match="batch_size must be positive. got 0"):
+        detector.detect_images(images, prompt, batch_size=0)
+
+
 def test_detect_images_thresholds_sorts_and_batches() -> None:
     detector: StubDetector = StubDetector(build_settings())
     images: list[Image.Image] = [Image.new("L", (100, 50))] * 5
