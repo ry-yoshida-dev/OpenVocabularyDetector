@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import Float64Array
+from array_type import Float64Array, FloatArray
 from geometry import Box2DFormat, Boxes2D
 from PIL import Image
 
@@ -17,7 +17,7 @@ class VisualReference:
     ----------
     image : Image.Image
         Reference image.
-    boxes : Boxes2D
+    boxes : Boxes2D[FloatArray]
         Boxes around the shown instances in absolute XYXY pixel coordinates, shape (N, 4).
 
     Raises
@@ -27,7 +27,7 @@ class VisualReference:
     """
 
     image: Image.Image
-    boxes: Boxes2D
+    boxes: Boxes2D[FloatArray]
 
     def __post_init__(self) -> None:
         if len(self.boxes) == 0:

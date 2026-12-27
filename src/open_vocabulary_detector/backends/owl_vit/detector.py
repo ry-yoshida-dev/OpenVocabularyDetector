@@ -4,6 +4,7 @@ from typing import ClassVar
 
 import numpy as np
 import torch
+from image_size import ImageSize
 from inference_engine import Array, GraphRuntime, TorchRuntime
 from PIL import Image
 from transformers import (
@@ -21,7 +22,7 @@ from ...cache import QueryEmbeddingStore
 from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt, VisualReference
-from ...result import DetectionResult, ImageSize
+from ...result import DetectionResult
 from ...settings import DetectorSettings
 from ..query_prediction import QueryPrediction
 from .box_query_selector import OwlBoxQuerySelector

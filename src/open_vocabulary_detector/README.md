@@ -14,9 +14,8 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | [options/](./options/README.md) | Options composing `DetectorSettings`. |
 | [config/](./config/README.md) | YAML presets of every backend, buildable into `DetectorSettings`. |
 | [prompt/](./prompt/README.md) | `Prompt` and its query types. |
-| [result/](./result/README.md) | `DetectionResult`, `Detection`, `ImageSize`. |
+| [result/](./result/README.md) | `DetectionResult` and `Detection`. |
 | [backends/](./backends/README.md) | Concrete detectors, one sub-package per backend. |
-| [exports/](./exports/README.md) | Export of OWL graphs to ONNX files or a Triton model repository, and detectors on the exported graphs. |
 
 ## Examples
 

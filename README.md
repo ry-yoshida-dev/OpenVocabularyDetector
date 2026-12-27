@@ -13,7 +13,7 @@
 | `yolo_world` | YOLO-World | Ultralytics (optional, AGPL-3.0) | yes | - | `s`, `m`, `l`, `x` |
 | `yoloe` | YOLOE | Ultralytics (optional, AGPL-3.0) | yes | yes | `26n` ... `26x`, `11s` ... `11l`, `v8s` ... `v8l` |
 
-OWL-ViT and OWLv2 also run on ONNX Runtime after `DetectorSettings.export_onnx`, or on a Triton Inference Server after `DetectorSettings.export_triton`, with the same detector code and results. Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
+OWL-ViT and OWLv2 also run on ONNX Runtime or a Triton Inference Server after `DetectorOnnxExporter` has exported them, with the same detector code and results. Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
 
 ## Installation
 
@@ -74,8 +74,9 @@ import dataclasses
 from pathlib import Path
 
 from open_vocabulary_detector import OnnxAccelerator, OnnxRuntimeOptions, RuntimeKind, TensorRTOptions
+from open_vocabulary_detector.backends.owl_vit.export import DetectorOnnxExporter
 
-settings.export_onnx(Path("exports/owlv2"))
+DetectorOnnxExporter().export(settings, Path("exports/owlv2"))
 detector = dataclasses.replace(settings, weights_path="exports/owlv2", runtime=RuntimeKind.ONNX).build()
 
 # TensorRT through ONNX Runtime, falling back to CUDA and the CPU, with FP16 kernels and cached engines
@@ -93,9 +94,17 @@ detector = dataclasses.replace(
 Or export it as a Triton model repository, serve it, and detect through the server; the export directory keeps the processor the client needs:
 
 ```python
-from open_vocabulary_detector import Precision, TritonModelConfig, TritonProtocol
+from open_vocabulary_detector import GraphExportSettings, Precision, TritonModelConfig, TritonProtocol
 
-settings.export_triton(Path("exports/owlv2_triton"), "owlv2", TritonModelConfig(tensorrt_precision=Precision.FLOAT16))
+DetectorOnnxExporter().export(
+    settings,
+    Path("exports/owlv2_triton"),
+    GraphExportSettings(
+        runtime=RuntimeKind.TRITON,
+        triton_model_name_prefix="owlv2",
+        triton_model=TritonModelConfig(tensorrt_precision=Precision.FLOAT16),
+    ),
+)
 # tritonserver --model-repository=exports/owlv2_triton/model_repository
 detector = dataclasses.replace(
     settings,

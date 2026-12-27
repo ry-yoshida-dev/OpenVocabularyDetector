@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from inference_engine import RuntimeKind, RuntimeSettings
@@ -7,8 +6,6 @@ from inference_engine import RuntimeKind, RuntimeSettings
 from .options import DetectionThresholds, DetectorBackend
 
 if TYPE_CHECKING:
-    from inference_engine import TritonModelConfig
-
     from .detector import OpenVocabularyDetector
 
 
@@ -28,8 +25,8 @@ class DetectorSettings(RuntimeSettings):
     backend : DetectorBackend
         Detector family able to load ``weights_path``.
     weights_path : str
-        Hugging Face Hub model id, Ultralytics asset name or local weights path; with ``runtime`` ``ONNX``, a
-        directory written by ``export_onnx``, and with ``TRITON``, one written by ``export_triton``.
+        Hugging Face Hub model id, Ultralytics asset name or local weights path; with ``runtime`` ``ONNX`` or
+        ``TRITON``, a directory ``DetectorOnnxExporter`` of ``backends.owl_vit.export`` wrote for that runtime.
     thresholds : DetectionThresholds
         Post-processing thresholds.
     batch_size : int
@@ -79,7 +76,7 @@ class DetectorSettings(RuntimeSettings):
             If ``backend`` is ``OMDET_TURBO`` and ``timm`` is not installed.
         """
         if self.runtime is not RuntimeKind.PYTORCH:
-            from .exports import DetectorExportLoader
+            from .backends.owl_vit.export import DetectorExportLoader
 
             return DetectorExportLoader.load(self)
         match self.backend:
@@ -107,56 +104,3 @@ class DetectorSettings(RuntimeSettings):
                 from .backends.ultralytics import YoloEDetector
 
                 return YoloEDetector(self)
-
-    def export_onnx(self, directory: Path) -> None:
-        """
-        Export the image and text graphs of the checkpoint to ONNX files that settings with ``runtime`` ``ONNX``
-        load.
-
-        The graphs are exported in float32 from the CPU, whatever ``device`` and ``precision`` say; the processor is
-        saved next to them. Exporting needs the ``onnx`` extra.
-
-        Parameters
-        ----------
-        directory : Path
-            Directory to write; created when missing, and files of an earlier export are overwritten.
-
-        Raises
-        ------
-        ValueError
-            If ``runtime`` is not ``PYTORCH`` or ``backend`` is not ``OWL_VIT``.
-        """
-        from .exports import DetectorOnnxExporter
-
-        DetectorOnnxExporter().export(self, directory)
-
-    def export_triton(
-        self, directory: Path, model_name_prefix: str | None = None, config: "TritonModelConfig | None" = None
-    ) -> None:
-        """
-        Export the image and text graphs of the checkpoint as two models of a Triton model repository.
-
-        The graphs are exported as by ``export_onnx`` into ``directory/model_repository``, which a Triton server
-        serves (``tritonserver --model-repository=...``). ``directory`` keeps the processor and manifest that
-        settings with ``runtime`` ``TRITON`` load, the server being reached at ``triton_url``.
-
-        Parameters
-        ----------
-        directory : Path
-            Directory to write; created when missing, and files of an earlier export are overwritten.
-        model_name_prefix : str | None
-            Prefix of the two model names (``<prefix>_image_encoder`` and ``<prefix>_text_encoder``); None takes the
-            last component of ``weights_path``.
-        config : TritonModelConfig | None
-            Server-side batching, instances and TensorRT of both models; None runs every request as sent with ONNX
-            Runtime.
-
-        Raises
-        ------
-        ValueError
-            If ``runtime`` is not ``PYTORCH``, ``backend`` is not ``OWL_VIT``, or the model names are not valid
-            directory names.
-        """
-        from .exports import DetectorOnnxExporter
-
-        DetectorOnnxExporter().export_triton(self, directory, model_name_prefix, config)

@@ -8,7 +8,7 @@ What to detect. A `Prompt` maps each output class name to the queries the model 
 
 | Component | Description |
 | --------- | ----------- |
-| [core.py](./core.py) | `Prompt`, the classes to detect and their queries. |
+| [class_queries.py](./class_queries.py) | `Prompt`, the classes to detect and their queries. |
 | [kind.py](./kind.py) | `PromptKind`: `TEXT` or `VISUAL` query. |
 | [visual_reference.py](./visual_reference.py) | `VisualReference`, a reference image with XYXY boxes. |
 | [queries/](./queries/README.md) | Query types: `TextQuery`, `VisualQuery` and their alias `PromptQuery`. |

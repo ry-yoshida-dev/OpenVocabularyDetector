@@ -9,7 +9,7 @@ from transformers import (
     OwlViTProcessor,
 )
 
-from ..core import OwlDetector
+from ..detector import OwlDetector
 from ..image_fitting import ImageFitting
 
 

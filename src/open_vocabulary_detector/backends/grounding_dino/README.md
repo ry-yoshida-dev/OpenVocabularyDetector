@@ -8,8 +8,8 @@ Grounding DINO and MM-Grounding-DINO (also LLMDet) through `transformers` (`Dete
 
 | Component | Description |
 | --------- | ----------- |
-| [core.py](./core.py) | `GroundingDetector`, the shared base of the family. |
-| [detector/](./detector/README.md) | `GroundingDinoDetector` and `MMGroundingDinoDetector`. |
+| [detector.py](./detector.py) | `GroundingDetector`, the shared base of the family. |
+| [detectors/](./detectors/README.md) | `GroundingDinoDetector` and `MMGroundingDinoDetector`. |
 | [variant.py](./variant.py) | `GroundingDinoVariant`, the architecture of a checkpoint. |
 | [separate_box_heads.py](./separate_box_heads.py) | `MMGroundingDinoWithSeparateBoxHeads`, MM-Grounding-DINO keeping per-layer box heads. |
 | [active_caption.py](./active_caption.py) | `ActiveCaption`, the tokenized caption of the current prompt. |

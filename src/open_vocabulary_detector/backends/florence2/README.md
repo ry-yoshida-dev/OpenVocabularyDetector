@@ -10,4 +10,5 @@ Florence-2 through `transformers` (`DetectorBackend.FLORENCE2`), using its `<OPE
 | --------- | ----------- |
 | [detector.py](./detector.py) | `Florence2Detector`. |
 | [location_parser.py](./location_parser.py) | `LocationParser`, which reads generated location tokens into boxes. |
+| [task_text.py](./task_text.py) | `TaskText`: writes the text of a task with its image placeholder tokens; also used by OpenVocabularySegmentation. |
 | [token_generator.py](./token_generator.py) | `TokenGenerator`, the typed protocol of `generate`. |

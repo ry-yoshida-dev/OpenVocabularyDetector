@@ -2,8 +2,7 @@ from collections.abc import Sequence
 from enum import StrEnum
 
 import torch
-
-from ...result import ImageSize
+from image_size import ImageSize
 
 
 class ImageFitting(StrEnum):

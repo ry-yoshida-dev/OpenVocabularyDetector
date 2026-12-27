@@ -22,8 +22,10 @@ dependencies = [
     "torch",
     "torchvision",
     "transformers>=5.0",
-    "geometry>=0.2.2",
-    "inference-engine>=0.1.0",
+    "geometry>=0.3.0",
+    "image-container>=0.4.0",
+    "image-size>=0.1.0",
+    "inference-engine>=0.2.0",
     "array-type>=0.1.0",
 ]
 
@@ -34,8 +36,8 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.80", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-onnx = ["inference-engine[onnx]>=0.1.0"]
-triton = ["inference-engine[triton]>=0.1.0"]
+onnx = ["inference-engine[onnx]>=0.2.0"]
+triton = ["inference-engine[triton]>=0.2.0"]
 dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]
@@ -76,7 +78,7 @@ target-version = "py312"
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, cartesian-axis-3d = false, dataclass-initializer = false, geometry = false, handedness-rotation = false, inference-engine = false, rotation = false, units = false}
+exclude-newer-package = {array-type = false, array-utility = false, cartesian-axis-3d = false, dataclass-initializer = false, geometry = false, handedness-rotation = false, image-container = false, image-size = false, inference-engine = false, rotation = false, units = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -85,4 +87,6 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
 geometry = {index = "ry-yoshida-dev"}
+image-container = {index = "ry-yoshida-dev"}
+image-size = {index = "ry-yoshida-dev"}
 inference-engine = {index = "ry-yoshida-dev"}

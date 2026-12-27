@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 import torch
+from image_size import ImageSize
 from inference_engine import TorchRuntime
 from PIL import Image
 from transformers import BatchEncoding, OmDetTurboForObjectDetection, OmDetTurboProcessor
@@ -9,7 +10,7 @@ from transformers import BatchEncoding, OmDetTurboForObjectDetection, OmDetTurbo
 from ...detector import OpenVocabularyDetector
 from ...options import DetectorBackend
 from ...prompt import Prompt
-from ...result import DetectionResult, ImageSize
+from ...result import DetectionResult
 from ...settings import DetectorSettings
 from ..query_prediction import QueryPrediction
 from .prompt_encoding import PromptEncoding

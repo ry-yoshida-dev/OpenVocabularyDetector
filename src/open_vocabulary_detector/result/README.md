@@ -8,9 +8,8 @@ Model-independent detection output shared by every detector, with boxes as [Geom
 
 | Component | Description |
 | --------- | ----------- |
-| [detection_result.py](./detection_result.py) | `DetectionResult`, the detections of one image, with filtering, sorting and NMS. |
+| [per_image.py](./per_image.py) | `DetectionResult`, the detections of one image, with filtering, sorting and NMS. |
 | [detection.py](./detection.py) | `Detection`, one detected object, yielded by iterating a result. |
-| [image_size.py](./image_size.py) | `ImageSize`: validated image width and height. |
 | [raw_detections.py](./raw_detections.py) | `RawDetections`, the model output of a mini-batch before post-processing. |
 
 ## Examples

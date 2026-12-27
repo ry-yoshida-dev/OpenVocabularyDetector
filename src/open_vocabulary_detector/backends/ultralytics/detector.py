@@ -3,6 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import torch
+from image_size import ImageSize
 from inference_engine import Precision, TorchRuntime
 from PIL import Image
 from ultralytics.engine.model import Model
@@ -10,7 +11,7 @@ from ultralytics.engine.results import Results
 
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt
-from ...result import DetectionResult, ImageSize
+from ...result import DetectionResult
 from ...settings import DetectorSettings
 
 

@@ -1,4 +1,4 @@
-# detector
+# detectors
 
 ## Overview
 

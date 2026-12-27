@@ -3,8 +3,8 @@ from enum import StrEnum
 from ...detector import OpenVocabularyDetector
 from ...settings import DetectorSettings
 from ..checkpoint_config import CheckpointConfig
-from .core import OwlDetector
-from .detector import Owlv2Detector, OwlViTDetector
+from .detector import OwlDetector
+from .detectors import Owlv2Detector, OwlViTDetector
 
 
 class OwlVersion(StrEnum):

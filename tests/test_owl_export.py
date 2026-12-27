@@ -14,6 +14,7 @@ from open_vocabulary_detector import (
     DetectorBackend,
     DetectorSettings,
     Device,
+    GraphExportSettings,
     OnnxAccelerator,
     OnnxRuntimeOptions,
     OpenVocabularyDetector,
@@ -26,7 +27,7 @@ from open_vocabulary_detector import (
     VisualQuery,
     VisualReference,
 )
-from open_vocabulary_detector.exports import DetectorExportManifest, DetectorOnnxExporter
+from open_vocabulary_detector.backends.owl_vit.export import DetectorExportManifest, DetectorOnnxExporter
 
 RANDOM: np.random.Generator = np.random.default_rng(4)
 IMAGES: list[Image.Image] = [
@@ -80,7 +81,7 @@ def onnx_exports(checkpoint_directory: Path, tmp_path_factory: pytest.TempPathFa
     directories: dict[str, Path] = {}
     for version in VERSIONS:
         directories[version] = tmp_path_factory.mktemp(f"{version}_onnx")
-        torch_settings(checkpoint_directory / version).export_onnx(directories[version])
+        DetectorOnnxExporter().export(torch_settings(checkpoint_directory / version), directories[version])
     return directories
 
 
@@ -89,7 +90,11 @@ def triton_exports(checkpoint_directory: Path, tmp_path_factory: pytest.TempPath
     directories: dict[str, Path] = {}
     for version in VERSIONS:
         directories[version] = tmp_path_factory.mktemp(f"{version}_triton")
-        torch_settings(checkpoint_directory / version).export_triton(directories[version])
+        DetectorOnnxExporter().export(
+            torch_settings(checkpoint_directory / version),
+            directories[version],
+            GraphExportSettings(runtime=RuntimeKind.TRITON),
+        )
     return directories
 
 
@@ -141,10 +146,16 @@ def test_triton_detector_matches_the_pytorch_detector(
 
 
 def test_triton_export_takes_a_prefix_and_serving_options(checkpoint_directory: Path, tmp_path: Path) -> None:
-    torch_settings(checkpoint_directory / "owlv2").export_triton(
-        tmp_path, "detector", TritonModelConfig(max_batch_size=4, tensorrt_precision=Precision.FLOAT16)
+    manifest: DetectorExportManifest = DetectorOnnxExporter().export(
+        torch_settings(checkpoint_directory / "owlv2"),
+        tmp_path,
+        GraphExportSettings(
+            runtime=RuntimeKind.TRITON,
+            triton_model_name_prefix="detector",
+            triton_model=TritonModelConfig(max_batch_size=4, tensorrt_precision=Precision.FLOAT16),
+        ),
     )
-    manifest: DetectorExportManifest = DetectorExportManifest.read(tmp_path)
+    assert DetectorExportManifest.read(tmp_path) == manifest
     assert manifest.runtime is RuntimeKind.TRITON
     assert manifest.image_encoder == "detector_" + DetectorOnnxExporter.IMAGE_ENCODER_ROLE
     repository: Path = tmp_path / DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY
@@ -176,11 +187,13 @@ def test_exports_load_with_their_own_runtime_and_backend_only(
 def test_only_owl_checkpoints_loaded_with_pytorch_are_exported(checkpoint_directory: Path, tmp_path: Path) -> None:
     settings: DetectorSettings = torch_settings(checkpoint_directory / "owlvit")
     with pytest.raises(ValueError, match="cannot be exported"):
-        dataclasses.replace(settings, backend=DetectorBackend.GROUNDING_DINO).export_onnx(tmp_path / "onnx")
+        DetectorOnnxExporter().export(
+            dataclasses.replace(settings, backend=DetectorBackend.GROUNDING_DINO), tmp_path / "unsupported"
+        )
     with pytest.raises(ValueError, match="with runtime pytorch"):
-        dataclasses.replace(settings, runtime=RuntimeKind.ONNX).export_triton(tmp_path / "triton")
-    assert not (tmp_path / "onnx").exists()
-    assert not (tmp_path / "triton").exists()
+        DetectorOnnxExporter().export(dataclasses.replace(settings, runtime=RuntimeKind.ONNX), tmp_path / "exported")
+    assert not (tmp_path / "unsupported").exists()
+    assert not (tmp_path / "exported").exists()
 
 
 def test_settings_check_the_exported_graph_options(checkpoint_directory: Path) -> None:

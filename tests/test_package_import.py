@@ -1,7 +1,9 @@
 import subprocess
 import sys
 
-BACKEND_MODULES: tuple[str, ...] = (
+LAZY_MODULES: tuple[str, ...] = (
+    "torch",
+    "cv2",
     "transformers",
     "ultralytics",
     "timm",
@@ -12,11 +14,11 @@ BACKEND_MODULES: tuple[str, ...] = (
 )
 
 
-def test_package_import_loads_no_backend() -> None:
+def test_package_import_loads_no_backend_and_no_image_library() -> None:
     script: str = (
         "import sys\n"
         + "import open_vocabulary_detector\n"
-        + f"print(','.join(name for name in {BACKEND_MODULES!r} if name in sys.modules))\n"
+        + f"print(','.join(name for name in {LAZY_MODULES!r} if name in sys.modules))\n"
     )
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         [sys.executable, "-c", script], capture_output=True, text=True, check=True

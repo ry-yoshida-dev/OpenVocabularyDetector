@@ -3,9 +3,10 @@ from typing import cast
 
 from transformers import AutoProcessor, Owlv2Processor, OwlViTProcessor
 
-from ..backends.owl_vit import OwlTowers, OwlVersion
-from ..detector import OpenVocabularyDetector
-from ..settings import DetectorSettings
+from ....detector import OpenVocabularyDetector
+from ....settings import DetectorSettings
+from ..towers import OwlTowers
+from ..version import OwlVersion
 from .manifest import DetectorExportManifest
 
 
