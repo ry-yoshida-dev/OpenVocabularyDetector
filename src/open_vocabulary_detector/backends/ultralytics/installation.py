@@ -9,6 +9,8 @@ from importlib.util import find_spec
 if find_spec("ultralytics") is None:
     raise ModuleNotFoundError(
         "The YOLO-World and YOLOE backends need Ultralytics (AGPL-3.0). "
-        + "Install it with: pip install 'open-vocabulary-detector[ultralytics]'",
+        + "Install it with: uv pip install 'open-vocabulary-detector[ultralytics]' "
+        + "'clip @ git+https://github.com/ultralytics/CLIP.git' "
+        + "--extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/",
         name="ultralytics",
     )
