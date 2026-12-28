@@ -18,16 +18,16 @@ OWL-ViT and OWLv2 also run on ONNX Runtime or a Triton Inference Server after `D
 ## Installation
 
 ```bash
-pip install open-vocabulary-detector --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+uv pip install open-vocabulary-detector --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
 OmDet-Turbo needs `timm`, and YOLO-World and YOLOE need Ultralytics, which is licensed under AGPL-3.0; install these extras only when needed and, for Ultralytics, when its license terms are acceptable for your use:
 
 ```bash
-pip install "open-vocabulary-detector[omdet-turbo]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
-pip install "open-vocabulary-detector[ultralytics]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
-pip install "open-vocabulary-detector[onnx]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # ONNX export and ONNX Runtime; use onnxruntime-gpu instead of onnxruntime for CUDA and TensorRT
-pip install "open-vocabulary-detector[onnx,triton]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # also the Triton Inference Server client
+uv pip install "open-vocabulary-detector[omdet-turbo]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+uv pip install "open-vocabulary-detector[ultralytics]" "clip @ git+https://github.com/ultralytics/CLIP.git" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # uv takes the CLIP from GitHub only when it is named
+uv pip install "open-vocabulary-detector[onnx]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # ONNX export and ONNX Runtime; use onnxruntime-gpu instead of onnxruntime for CUDA and TensorRT
+uv pip install "open-vocabulary-detector[onnx,triton]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/  # also the Triton Inference Server client
 ```
 
 ## Usage
