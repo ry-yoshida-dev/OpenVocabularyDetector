@@ -8,7 +8,7 @@ from transformers import AutoProcessor, Owlv2Processor, OwlViTProcessor
 
 from ..backends.owl_vit import OwlCheckpointLoader, OwlDetector
 from ..settings import DetectorSettings
-from .manifest import DetectorExportManifest
+from .models import ExportedDetectorModels
 
 
 def load_exported_detector(settings: DetectorSettings, model_downloader: ModelDownloader) -> OwlDetector:
@@ -39,11 +39,11 @@ def load_exported_detector(settings: DetectorSettings, model_downloader: ModelDo
         If the licensing does not permit the intended use.
     """
     directory: Path = Path(settings.weights.name)
-    manifest: DetectorExportManifest = DetectorExportManifest.read(directory)
+    exported_models: ExportedDetectorModels = ExportedDetectorModels.read(directory)
     license: LicenseExpression = model_downloader.check_use(
-        OwlCheckpointLoader.WEIGHTS, replace(settings.weights, name=manifest.source_weights_path)
+        OwlCheckpointLoader.WEIGHTS, replace(settings.weights, name=exported_models.source_weights_path)
     )
-    manifest.check_runtime(settings.execution.runtime, directory)
+    exported_models.check_runtime(settings.execution.runtime, directory)
     processor: object = cast(object, AutoProcessor.from_pretrained(directory))
     if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
         raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
@@ -51,7 +51,7 @@ def load_exported_detector(settings: DetectorSettings, model_downloader: ModelDo
         settings=settings,
         license=license,
         processor=processor,
-        image_encoder=settings.execution.open_model(directory, manifest.image_encoder),
-        text_encoder=settings.execution.open_model(directory, manifest.text_encoder),
-        text_token_limit=manifest.text_token_limit,
+        image_encoder=settings.execution.open_model(directory, exported_models.image_encoder),
+        text_encoder=settings.execution.open_model(directory, exported_models.text_encoder),
+        text_token_limit=exported_models.text_token_limit,
     )

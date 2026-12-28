@@ -1,9 +1,9 @@
 from .loader import load_exported_detector
-from .manifest import DetectorExportManifest
+from .models import ExportedDetectorModels
 from .onnx import DetectorExporter
 
 __all__ = [
-    "DetectorExportManifest",
     "DetectorExporter",
+    "ExportedDetectorModels",
     "load_exported_detector",
 ]

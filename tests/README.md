@@ -25,5 +25,5 @@ Unit tests that run without downloading model weights; [conftest.py](./conftest.
 | [test_florence2_location_parser.py](./test_florence2_location_parser.py) | Florence-2 location tokens and polygons read into boxes. |
 | [test_florence2_task_text_writer.py](./test_florence2_task_text_writer.py) | `TaskTextWriter`: image tokens, special tokens and task input. |
 | [test_owl_detector.py](./test_owl_detector.py) | OWL-ViT and OWLv2 text queries scoring as the `transformers` detection models, visual queries averaging their references and mixing with text. |
-| [test_owl_export.py](./test_owl_export.py) | ONNX and Triton exports of both versions: files, manifest, detections matching PyTorch with ONNX Runtime and with `InProcessTritonServer` over HTTP and gRPC, serving options, runtime mismatches and rejected exports. |
+| [test_owl_export.py](./test_owl_export.py) | ONNX and Triton exports of both versions: files, record, detections matching PyTorch with ONNX Runtime and with `InProcessTritonServer` over HTTP and gRPC, serving options, runtime mismatches and rejected exports. |
 | [test_query_embedder.py](./test_query_embedder.py) | Query embeddings cached per text query and per visual reference, averaging of the references of a visual query, mixed query order, and release of unused references. |
