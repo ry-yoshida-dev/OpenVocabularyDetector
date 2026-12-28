@@ -22,7 +22,8 @@ class YoloEDetector(UltralyticsDetector[YOLOE]):
     reference box, averaged per query. Both kinds may be mixed in one prompt, even within one class.
     Text embeddings are cached per phrase and reference embeddings per reference; the assembled embeddings stay in
     the model while the same prompt is reused. Visual prompt embeddings are computed by a predictor holding its own
-    copy of the network, built on the first visual query and reused afterwards.
+    copy of the network, built on the first visual query and reused afterwards. That copy runs on the device of the
+    placement while texts are embedded where the weights were loaded, so all embeddings are kept on the CPU.
     """
 
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.YOLOE
@@ -44,7 +45,7 @@ class YoloEDetector(UltralyticsDetector[YOLOE]):
         text_embeddings: torch.Tensor | None = self.model.get_text_pe(list(text_queries))
         if text_embeddings is None:
             raise TypeError(f"YOLOE returned no text embeddings for {list(text_queries)}")
-        return list(text_embeddings.reshape(len(text_queries), -1).float())
+        return list(text_embeddings.reshape(len(text_queries), -1).float().cpu())
 
     def _embed_references(self, references: Sequence[VisualReference]) -> list[torch.Tensor]:
         return [self._embed_reference(reference) for reference in references]
@@ -54,7 +55,7 @@ class YoloEDetector(UltralyticsDetector[YOLOE]):
         box_count: int = len(reference.boxes)
         predictor.set_prompts({"bboxes": reference.xyxy, "cls": np.arange(box_count, dtype=np.int64)})
         visual_embeddings: torch.Tensor = predictor.get_vpe(self._to_bgr(self._to_rgb(reference.image)))
-        return visual_embeddings.reshape(box_count, -1).float()
+        return visual_embeddings.reshape(box_count, -1).float().cpu()
 
     def _get_visual_prompt_predictor(self) -> YOLOEVPDetectPredictor:
         if self._visual_prompt_predictor is None:
@@ -65,7 +66,7 @@ class YoloEDetector(UltralyticsDetector[YOLOE]):
                     "save": False,
                     "verbose": False,
                     "batch": 1,
-                    "device": self.placement.device.type,
+                    "device": str(self.placement.device),
                 }
             )
             predictor.setup_model(model=self.model.model, verbose=False)
