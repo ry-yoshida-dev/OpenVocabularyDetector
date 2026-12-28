@@ -22,7 +22,7 @@ class Florence2CheckpointLoader(TransformersCheckpointLoader[Florence2ForConditi
     @override
     def load_parts(cls, location: TransformersLocation) -> tuple[Florence2ForConditionalGeneration, Florence2Processor]:
         model: Florence2ForConditionalGeneration = cls._load_model(location, (Florence2ForConditionalGeneration,))
-        return model, Florence2Processor.from_pretrained(**location.keywords)
+        return model, cls._load_processor(location, Florence2Processor)
 
     @classmethod
     @override

@@ -8,7 +8,13 @@ from array_type import Float64Array, Int64Array
 from image_tools import ImageSize
 from inference_engine import TorchDevicePlacement
 from PIL import Image
-from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
+from transformers import (
+    BartConfig,
+    BatchEncoding,
+    BatchFeature,
+    Florence2ForConditionalGeneration,
+    Florence2Processor,
+)
 from transformers.modeling_outputs import BaseModelOutput, BaseModelOutputWithPooling
 
 from ...detector import OpenVocabularyDetector
@@ -65,13 +71,15 @@ class Florence2Detector(OpenVocabularyDetector):
 
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
+        # Tokenized first, so that a query that is too long is refused before the images are encoded.
+        query_input_ids: list[torch.Tensor] = [self._tokenize_query(query_text) for query_text in prompt.query_texts]
         image_inputs: BatchFeature = self.processor.image_processor(images=list(images), return_tensors="pt")
         pixel_values: torch.Tensor = self.placement.to_model_input(image_inputs["pixel_values"])
         image_features: torch.Tensor = self._encode_images(pixel_values)
         image_boxes: list[list[Float64Array]] = [[] for _ in images]
         image_query_ids: list[list[Int64Array]] = [[] for _ in images]
-        for query_id, query_text in enumerate(prompt.query_texts):
-            for image_index, normalized_xyxy in enumerate(self._generate_boxes(image_features, query_text)):
+        for query_id, input_ids in enumerate(query_input_ids):
+            for image_index, normalized_xyxy in enumerate(self._generate_boxes(image_features, input_ids)):
                 image_boxes[image_index].append(normalized_xyxy)
                 image_query_ids[image_index].append(np.full(len(normalized_xyxy), query_id, dtype=np.int64))
         return [
@@ -84,8 +92,8 @@ class Florence2Detector(OpenVocabularyDetector):
             for boxes, query_ids, image in zip(image_boxes, image_query_ids, images, strict=True)
         ]
 
-    def _generate_boxes(self, image_features: torch.Tensor, query_text: str) -> list[Float64Array]:
-        input_ids: torch.Tensor = self._tokenize_query(query_text).repeat(image_features.shape[0], 1)
+    def _generate_boxes(self, image_features: torch.Tensor, query_input_ids: torch.Tensor) -> list[Float64Array]:
+        input_ids: torch.Tensor = query_input_ids.repeat(image_features.shape[0], 1)
         attention_mask: torch.Tensor = torch.ones_like(input_ids)
         with torch.inference_mode():
             generated_ids: torch.Tensor = cast(TokenGenerator, self.model).generate(
@@ -169,6 +177,15 @@ class Florence2Detector(OpenVocabularyDetector):
         prompt_text: str = self._task_text_writer.write(self.TASK_TOKEN, query_text)
         encoding: BatchEncoding = self.processor.tokenizer(prompt_text, add_special_tokens=False, return_tensors="pt")
         input_ids: torch.Tensor = encoding["input_ids"]
+        text_config: object = cast(object, self.model.config.text_config)
+        if not isinstance(text_config, BartConfig):
+            raise TypeError(f"expected a BART language model. got {type(text_config)}")
+        token_limit: int = text_config.max_position_embeddings
+        if input_ids.shape[1] > token_limit:
+            raise ValueError(
+                f"a query and the image placeholders must fit in {token_limit} tokens. "
+                + f"got {input_ids.shape[1]} tokens for {query_text!r}"
+            )
         return self.placement.to_device(input_ids)
 
     def _build_result(

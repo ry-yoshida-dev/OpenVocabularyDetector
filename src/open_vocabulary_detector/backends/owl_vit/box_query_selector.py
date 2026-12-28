@@ -6,11 +6,12 @@ class OwlBoxQuerySelector:
     """
     Picks the patch embedding that represents a box of a reference image (image-guided OWL-ViT and OWLv2).
 
-    Follows the Hugging Face ``embed_image_query`` heuristic for an arbitrary target box instead of the
-    whole image: patches whose predicted box overlaps the target by at least ``RELATIVE_IOU_THRESHOLD``
-    of the best IoU are candidates, and the candidate least similar to the mean patch embedding
-    (the least background-like one) is chosen. When no patch box overlaps the target, the patch with
-    the highest generalized IoU is chosen.
+    Follows the Hugging Face ``embed_image_query`` heuristic of OWL-ViT for an arbitrary target box instead of the
+    whole image: patches whose predicted box overlaps the target by at least ``RELATIVE_IOU_THRESHOLD`` of the best IoU
+    are candidates, and the candidate least similar to the mean patch embedding (the least background-like one) is
+    chosen. When no patch box overlaps the target, the patch with the highest generalized IoU is chosen.
+
+    OWLv2 uses it too, as its own heuristic takes no box, but the patch of highest objectness.
     """
 
     RELATIVE_IOU_THRESHOLD: float = 0.8

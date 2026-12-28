@@ -31,6 +31,7 @@ class TaskTextWriter:
                 + f"and {type(image_token_count)}"
             )
         self._processor: Florence2Processor = processor
+        self._image_token: str = image_token
         self._image_placeholder: str = image_token * image_token_count
 
     def write(self, task_token: str, task_input: str) -> str:
@@ -44,11 +45,18 @@ class TaskTextWriter:
         task_input : str
             Phrase or location tokens the task is about.
 
+        Raises
+        ------
+        ValueError
+            If the input holds the image token, which would stand for one more image feature.
+
         Returns
         -------
         str
             Text to tokenize without adding special tokens.
         """
+        if self._image_token in task_input:
+            raise ValueError(f"the task input must not contain {self._image_token!r}. got {task_input!r}")
         text: str = (
             self._image_placeholder
             + self._processor.tokenizer.bos_token

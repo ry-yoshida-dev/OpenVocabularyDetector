@@ -7,13 +7,14 @@ import torch
 from image_tools import ImageSize
 from inference_engine import Array, ModelRuntime
 from PIL import Image
-from transformers import BatchEncoding, BatchFeature, Owlv2Processor, OwlViTProcessor
+from transformers import BatchEncoding, BatchFeature, Owlv2Processor, OwlViTProcessor, TensorType
 
 from ...cache import QueryEmbedder
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt, VisualReference
 from ...results import DetectionResult
 from ..backend import DetectorBackend
+from ..clip_text_tokenizer import ClipTextTokenizer
 from .box_query_selector import OwlBoxQuerySelector
 from .input_box_mapper import InputBoxMapper
 
@@ -61,8 +62,10 @@ class OwlDetector(OpenVocabularyDetector):
 
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
+        # Embedded first, so that a query that is too long is refused before the images are encoded.
+        query_embeddings: torch.Tensor = self._query_embedder.embed(prompt)
         patches: dict[str, torch.Tensor] = self._encode_images(images)
-        logits: torch.Tensor = self._score(patches, self._query_embedder.embed(prompt).float())
+        logits: torch.Tensor = self._score(patches, query_embeddings)
         image_sizes: list[ImageSize] = [ImageSize.from_image(image) for image in images]
         return self._postprocess(
             query_probabilities=logits.sigmoid(),
@@ -97,15 +100,10 @@ class OwlDetector(OpenVocabularyDetector):
         return embeddings / (embeddings.pow(2).sum(dim=-1, keepdim=True).sqrt() + cls.EPSILON)
 
     def _embed_texts(self, text_queries: Sequence[str]) -> list[torch.Tensor]:
-        limit: int = self.text_token_limit
-        encoding: BatchEncoding = self.processor.tokenizer(
-            list(text_queries), padding="max_length", max_length=limit, return_tensors="np"
+        encoding: BatchEncoding = ClipTextTokenizer(self.processor.tokenizer, self.text_token_limit).tokenize(
+            text_queries, TensorType.NUMPY
         )
-        token_count: int = int(np.asarray(encoding["input_ids"]).shape[1])
-        if token_count > limit:
-            raise ValueError(f"text queries must fit in {limit} tokens. got {token_count} tokens")
-        embeddings: torch.Tensor = self._run(self.text_encoder, encoding)["embeddings"]
-        return list(embeddings)
+        return list(self._run(self.text_encoder, encoding)["embeddings"])
 
     def _embed_references(self, references: Sequence[VisualReference]) -> list[torch.Tensor]:
         return [self._embed_reference(reference) for reference in references]
