@@ -16,11 +16,11 @@ from transformers import (
 
 from ...backends import DetectorBackend
 from ...backends.owl_vit import OwlImageEncoder, OwlTextEncoder
-from ..manifest import DetectorExportManifest
+from ..models import ExportedDetectorModels
 
 
 @dataclass(frozen=True, kw_only=True, eq=False)
-class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
+class OwlOnnxSource(OnnxCheckpointSource[ExportedDetectorModels]):
     """
     What is exported of an OWL-ViT or OWLv2 checkpoint: its image and text encoders, with the processor saved beside.
 
@@ -30,7 +30,7 @@ class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
     Attributes
     ----------
     source_weights : str
-        ``weights.name`` of the checkpoint, recorded in the manifest.
+        ``weights.name`` of the checkpoint, recorded in the record.
     model : OwlViTForObjectDetection | Owlv2ForObjectDetection
         Model of the checkpoint.
     processor : OwlViTProcessor | Owlv2Processor
@@ -52,7 +52,7 @@ class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
         Returns
         -------
         dict[str, OnnxModelSource]
-            Models by the field of the manifest that records them.
+            Models by the field of the record that records them.
         """
         text_encoder: OwlTextEncoder = OwlTextEncoder(self.model)
         images: BatchFeature = self.processor.image_processor(
@@ -62,12 +62,12 @@ class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
             list(self.EXAMPLE_QUERIES), padding="max_length", max_length=text_encoder.token_limit, return_tensors="pt"
         )
         return {
-            DetectorExportManifest.IMAGE_ENCODER: OnnxModelSource(
+            ExportedDetectorModels.IMAGE_ENCODER: OnnxModelSource(
                 module=OwlImageEncoder(self.model),
                 example_inputs={name: images[name] for name in OwlImageEncoder.INPUT_NAMES},
                 output_names=OwlImageEncoder.OUTPUT_NAMES,
             ),
-            DetectorExportManifest.TEXT_ENCODER: OnnxModelSource(
+            ExportedDetectorModels.TEXT_ENCODER: OnnxModelSource(
                 module=text_encoder,
                 example_inputs={name: texts[name] for name in OwlTextEncoder.INPUT_NAMES},
                 output_names=OwlTextEncoder.OUTPUT_NAMES,
@@ -91,7 +91,7 @@ class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
         self.processor.save_pretrained(directory)
 
     @override
-    def manifest(self, runtime: RuntimeKind, model_names: Mapping[str, str]) -> DetectorExportManifest:
+    def exported_models(self, runtime: RuntimeKind, model_names: Mapping[str, str]) -> ExportedDetectorModels:
         """
         Record the checkpoint and its models.
 
@@ -104,15 +104,15 @@ class OwlOnnxSource(OnnxCheckpointSource[DetectorExportManifest]):
 
         Returns
         -------
-        DetectorExportManifest
-            Manifest of the export.
+        ExportedDetectorModels
+            Exported models.
         """
-        return DetectorExportManifest(
+        return ExportedDetectorModels(
             runtime=runtime,
             backend=DetectorBackend.OWL_VIT,
             model_type=self.model.config.model_type,
             text_token_limit=OwlTextEncoder(self.model).token_limit,
             source_weights_path=self.source_weights,
-            image_encoder=model_names[DetectorExportManifest.IMAGE_ENCODER],
-            text_encoder=model_names[DetectorExportManifest.TEXT_ENCODER],
+            image_encoder=model_names[ExportedDetectorModels.IMAGE_ENCODER],
+            text_encoder=model_names[ExportedDetectorModels.TEXT_ENCODER],
         )

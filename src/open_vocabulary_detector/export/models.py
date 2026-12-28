@@ -1,15 +1,15 @@
 from dataclasses import dataclass
 from typing import ClassVar, override
 
-from inference_engine import ExportManifest
+from inference_engine import ExportedModels
 
 from ..backends import DetectorBackend
 
 
 @dataclass(frozen=True, kw_only=True)
-class DetectorExportManifest(ExportManifest):
+class ExportedDetectorModels(ExportedModels):
     """
-    What an export directory holds besides its models and processor, saved as ``MANIFEST_FILE``.
+    What an export directory holds besides its models and processor, saved as ``FILE_NAME``.
 
     Attributes
     ----------
@@ -34,7 +34,7 @@ class DetectorExportManifest(ExportManifest):
         If ``text_token_limit`` is not positive, ``runtime`` is ``PYTORCH``, or a model name is blank.
     """
 
-    MANIFEST_FILE: ClassVar[str] = "detector_export.json"
+    FILE_NAME: ClassVar[str] = "detector_export.json"
     EXPORT_KIND: ClassVar[str] = "detector"
     IMAGE_ENCODER: ClassVar[str] = "image_encoder"
     TEXT_ENCODER: ClassVar[str] = "text_encoder"

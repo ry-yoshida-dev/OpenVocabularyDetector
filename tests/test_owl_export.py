@@ -32,7 +32,7 @@ from open_vocabulary_detector import (
     VisualReference,
     load_detector,
 )
-from open_vocabulary_detector.export import DetectorExporter, DetectorExportManifest
+from open_vocabulary_detector.export import DetectorExporter, ExportedDetectorModels
 
 RANDOM: np.random.Generator = np.random.default_rng(4)
 IMAGES: list[Image.Image] = [
@@ -89,7 +89,7 @@ def assert_same_detections(results: list[DetectionResult], expected: list[Detect
 
 def serve(monkeypatch: pytest.MonkeyPatch, directory: Path, protocol: TritonProtocol) -> InProcessTritonServer:
     server: InProcessTritonServer = InProcessTritonServer(
-        directory / DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY, protocol, URL
+        directory / ExportedDetectorModels.TRITON_REPOSITORY_DIRECTORY, protocol, URL
     )
     monkeypatch.setitem(sys.modules, protocol.client_module, server.client_module())
     return server
@@ -118,16 +118,16 @@ def triton_exports(checkpoint_directory: Path, tmp_path_factory: pytest.TempPath
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-def test_onnx_export_writes_both_models_the_processor_and_the_manifest(
+def test_onnx_export_writes_both_models_the_processor_and_the_exported_models(
     onnx_exports: dict[str, Path], version: str
 ) -> None:
     directory: Path = onnx_exports[version]
-    manifest: DetectorExportManifest = DetectorExportManifest.read(directory)
-    assert manifest.model_type == version
-    assert manifest.runtime is RuntimeKind.ONNX
-    assert (manifest.image_encoder, manifest.text_encoder) == ("image_encoder.onnx", "text_encoder.onnx")
-    assert manifest.text_token_limit == 12
-    for name in (manifest.image_encoder, manifest.text_encoder, "processor_config.json"):
+    exported_models: ExportedDetectorModels = ExportedDetectorModels.read(directory)
+    assert exported_models.model_type == version
+    assert exported_models.runtime is RuntimeKind.ONNX
+    assert (exported_models.image_encoder, exported_models.text_encoder) == ("image_encoder.onnx", "text_encoder.onnx")
+    assert exported_models.text_token_limit == 12
+    for name in (exported_models.image_encoder, exported_models.text_encoder, "processor_config.json"):
         assert (directory / name).is_file()
 
 
@@ -161,7 +161,7 @@ def test_triton_detector_matches_the_pytorch_detector(
 
 
 def test_triton_export_takes_a_prefix_and_serving_options(checkpoint_directory: Path, tmp_path: Path) -> None:
-    manifest: DetectorExportManifest = DetectorExporter().export(
+    exported_models: ExportedDetectorModels = DetectorExporter().export(
         torch_settings(checkpoint_directory / "owlv2"),
         tmp_path,
         OnnxExportSettings(
@@ -170,12 +170,12 @@ def test_triton_export_takes_a_prefix_and_serving_options(checkpoint_directory: 
             triton_model=TritonModelConfig(max_batch_size=4, tensorrt_precision=Precision.FLOAT16),
         ),
     )
-    assert DetectorExportManifest.read(tmp_path) == manifest
-    assert manifest.runtime is RuntimeKind.TRITON
-    assert manifest.image_encoder == "detector_" + DetectorExportManifest.IMAGE_ENCODER
-    repository: Path = tmp_path / DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY
+    assert ExportedDetectorModels.read(tmp_path) == exported_models
+    assert exported_models.runtime is RuntimeKind.TRITON
+    assert exported_models.image_encoder == "detector_" + ExportedDetectorModels.IMAGE_ENCODER
+    repository: Path = tmp_path / ExportedDetectorModels.TRITON_REPOSITORY_DIRECTORY
     assert sorted(path.name for path in repository.iterdir()) == ["detector_image_encoder", "detector_text_encoder"]
-    config: str = (repository / manifest.image_encoder / "config.pbtxt").read_text(encoding="utf-8")
+    config: str = (repository / exported_models.image_encoder / "config.pbtxt").read_text(encoding="utf-8")
     assert "max_batch_size: 4" in config
     assert 'value: "FP16"' in config
 

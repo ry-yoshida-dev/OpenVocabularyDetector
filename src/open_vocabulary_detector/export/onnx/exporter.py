@@ -6,7 +6,7 @@ from model_downloader import ModelDownloader
 from ...backends import DetectorBackend
 from ...backends.owl_vit import OwlCheckpointLoader
 from ...settings import DetectorSettings
-from ..manifest import DetectorExportManifest
+from ..models import ExportedDetectorModels
 from .source import OwlOnnxSource
 
 
@@ -25,7 +25,7 @@ class DetectorExporter:
         export_settings: OnnxExportSettings | None = None,
         *,
         model_downloader: ModelDownloader | None = None,
-    ) -> DetectorExportManifest:
+    ) -> ExportedDetectorModels:
         """
         Export the checkpoint of ``settings``, which needs the ``onnx`` extra.
 
@@ -35,7 +35,7 @@ class DetectorExporter:
             Backend and checkpoint; the rest of ``execution`` is ignored, exported models are float32.
         directory : Path
             Directory to write; created when missing, and files of an earlier export are overwritten. A Triton model
-            repository goes into its ``DetectorExportManifest.TRITON_REPOSITORY_DIRECTORY``.
+            repository goes into its ``ExportedDetectorModels.TRITON_REPOSITORY_DIRECTORY``.
         export_settings : OnnxExportSettings | None
             Runtime, Triton models and operator set of the export; None writes files for ONNX Runtime.
         model_downloader : ModelDownloader | None
@@ -44,8 +44,8 @@ class DetectorExporter:
 
         Returns
         -------
-        DetectorExportManifest
-            Manifest saved in ``directory``.
+        ExportedDetectorModels
+            Exported models, as recorded in ``directory``.
 
         Raises
         ------

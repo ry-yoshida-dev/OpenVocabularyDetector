@@ -14,7 +14,7 @@ from open_vocabulary_detector import (
     DetectorSettings,
     load_detector,
 )
-from open_vocabulary_detector.export import DetectorExporter, DetectorExportManifest
+from open_vocabulary_detector.export import DetectorExporter, ExportedDetectorModels
 
 PRODUCT: UsePolicy = UsePolicy(
     intended_use=IntendedUse(
@@ -84,11 +84,11 @@ def test_export_has_the_license_of_its_source(checkpoint_directory: Path, tmp_pa
     source: DetectorSettings = owl_settings(WeightsSettings(name=str(checkpoint_directory / "owlvit")))
     with pytest.raises(UseRestrictionError):
         DetectorExporter().export(source, tmp_path, model_downloader=ModelDownloader(use_policy=PRODUCT))
-    manifest: DetectorExportManifest = DetectorExporter().export(source, tmp_path)
+    exported_models: ExportedDetectorModels = DetectorExporter().export(source, tmp_path)
     exported: DetectorSettings = replace(source, weights=WeightsSettings(name=str(tmp_path)), execution=ONNX_RUNTIME)
     assert load_detector(exported).license == UNDECLARED_LICENSE
     # An export made from pinned weights, named by the repository as exports of 0.1.0 do.
-    replace(manifest, source_weights_path="google/owlvit-base-patch32").write(tmp_path)
+    replace(exported_models, source_weights_path="google/owlvit-base-patch32").write(tmp_path)
     assert (
         load_detector(exported).license
         == DetectorBackend.OWL_VIT.checkpoint_loader.WEIGHTS.get("owlvit-base-patch32").license

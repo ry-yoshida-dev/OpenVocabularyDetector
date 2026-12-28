@@ -2,7 +2,7 @@
 
 ## Overview
 
-Export of OWL-ViT and OWLv2 to ONNX, as files for ONNX Runtime or as a Triton model repository, and creation of detectors on the exported models. `OnnxExportSettings` of `inference_engine` chooses the runtime; `load_detector` opens an export when `execution.runtime` is `onnx` or `triton`. An export has the license of the weights it was made from, which its manifest names.
+Export of OWL-ViT and OWLv2 to ONNX, as files for ONNX Runtime or as a Triton model repository, and creation of detectors on the exported models. `OnnxExportSettings` of `inference_engine` chooses the runtime; `load_detector` opens an export when `execution.runtime` is `onnx` or `triton`. An export has the license of the weights it was made from, which its record names.
 
 ## Components
 
@@ -10,7 +10,7 @@ Export of OWL-ViT and OWLv2 to ONNX, as files for ONNX Runtime or as a Triton mo
 | --------- | ----------- |
 | [onnx/](./onnx/README.md) | `DetectorExporter`, which exports a checkpoint. |
 | [loader.py](./loader.py) | `load_exported_detector`, which loads the detector of an export directory. |
-| [manifest.py](./manifest.py) | `DetectorExportManifest`, the text length, runtime and model names of an export. |
+| [models.py](./models.py) | `ExportedDetectorModels`, the text length, runtime and model names of an export. |
 
 ## Examples
 
