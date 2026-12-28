@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import BoolArray, Float64Array, FloatArray, Int64Array
-from geometry import BboxCalculator, Box2D, Box2DFormat, Boxes2D
+from geometry import Box2D, Box2DFormat, Boxes2D
 from image_tools import ImageSize
 
 from ..prompt import Prompt
@@ -34,7 +34,8 @@ class DetectionResult:
     Raises
     ------
     ValueError
-        If array lengths disagree, boxes are not XYXY, or a query id is out of range.
+        If array lengths disagree, boxes are not XYXY, a confidence is NaN or outside ``[0, 1]``, or a query id is
+        out of range.
     """
 
     boxes: Boxes2D[FloatArray]
@@ -51,6 +52,8 @@ class DetectionResult:
             raise ValueError(f"confidences must have shape ({detection_count},). got {self.confidences.shape}")
         if self.query_ids.shape != (detection_count,):
             raise ValueError(f"query_ids must have shape ({detection_count},). got {self.query_ids.shape}")
+        if not bool(((self.confidences >= 0.0) & (self.confidences <= 1.0)).all()):
+            raise ValueError(f"confidences must be in [0, 1]. got {self.confidences}")
         query_count: int = len(self.prompt.queries)
         if detection_count and (self.query_ids.min() < 0 or self.query_ids.max() >= query_count):
             raise ValueError(f"query_ids must be in [0, {query_count}). got {self.query_ids}")
@@ -68,7 +71,7 @@ class DetectionResult:
         Build a result from raw XYXY pixel boxes.
 
         Boxes are clipped to the image, and boxes with zero width or height
-        after clipping are dropped together with their confidences and class ids.
+        after clipping are dropped together with their confidences and query ids.
 
         Parameters
         ----------
@@ -295,19 +298,22 @@ class DetectionResult:
             raise ValueError(f"iou_threshold must be in [0, 1]. got {iou_threshold}")
         if not len(self):
             return self
-        overlaps: Float64Array = np.asarray(BboxCalculator.compute_iou(self.xyxy, self.xyxy), dtype=np.float64)
-        if not is_class_agnostic:
-            class_ids: Int64Array = self.class_ids
-            is_same_class: BoolArray = class_ids[:, None] == class_ids[None, :]
-            overlaps = np.where(is_same_class, overlaps, 0.0)
-        is_suppressed: BoolArray = np.zeros(len(self), dtype=np.bool_)
-        kept_indices: list[int] = []
-        for index in np.argsort(-self.confidences, kind="stable").tolist():
-            if is_suppressed[index]:
-                continue
-            kept_indices.append(index)
-            is_suppressed |= overlaps[index] > iou_threshold
-        return self.select(np.array(kept_indices, dtype=np.int64))
+        # Imported here because it loads PyTorch, which importing this package does not need.
+        import torch
+        from torchvision.ops import batched_nms
+
+        order: Int64Array = np.argsort(-self.confidences, kind="stable").astype(np.int64)
+        group_ids: Int64Array = np.zeros_like(self.query_ids) if is_class_agnostic else self.class_ids
+        xyxy: Float64Array = self.xyxy[order]
+        # torchvision moves the groups apart by the largest coordinate, which only separates boxes without negative ones.
+        kept: torch.Tensor = batched_nms(
+            torch.from_numpy(xyxy - xyxy.min(initial=0.0)),
+            torch.from_numpy(self.confidences[order]),
+            torch.from_numpy(group_ids[order]),
+            iou_threshold,
+        )
+        # Sorted again because torchvision does not keep the order of equally confident boxes.
+        return self.select(order[np.sort(kept.numpy())])
 
     def __repr__(self) -> str:
         return (

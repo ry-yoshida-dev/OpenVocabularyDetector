@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from geometry import Box2DFormat
+from geometry import BboxCalculator, Box2DFormat, Boxes2D
 from image_tools import ImageSize
 
 from open_vocabulary_detector import DetectionResult, Prompt, TextQuery
@@ -81,3 +81,62 @@ def test_class_ids_follow_the_matched_query() -> None:
     merged: DetectionResult = result.non_maximum_suppression(0.5)
     assert merged.query_ids.tolist() == [1, 2]
     assert [detection.matched_query for detection in merged] == [TextQuery("taxi"), TextQuery("dog")]
+
+
+@pytest.mark.parametrize("confidence", [float("nan"), -0.1, 1.5])
+def test_confidences_outside_the_unit_interval_are_rejected(confidence: float) -> None:
+    with pytest.raises(ValueError, match="confidences must be in"):
+        DetectionResult.from_xyxy(
+            xyxy=np.array([[0, 0, 1, 1]], dtype=np.float64),
+            confidences=np.array([confidence], dtype=np.float64),
+            query_ids=np.array([0], dtype=np.int64),
+            prompt=PROMPT,
+            image_size=IMAGE_SIZE,
+        )
+
+
+def greedy_suppression(result: DetectionResult, iou_threshold: float, is_class_agnostic: bool) -> list[int]:
+    overlaps: np.ndarray = np.asarray(BboxCalculator.compute_iou(result.xyxy, result.xyxy))
+    kept: list[int] = []
+    for index in np.argsort(-result.confidences, kind="stable").tolist():
+        if not any(
+            overlaps[index, other] > iou_threshold
+            and (is_class_agnostic or result.class_ids[index] == result.class_ids[other])
+            for other in kept
+        ):
+            kept.append(index)
+    return kept
+
+
+# torchvision suppresses more than 1000 boxes by another method than fewer.
+@pytest.mark.parametrize("count", [200, 1200])
+@pytest.mark.parametrize("is_class_agnostic", [False, True])
+def test_non_maximum_suppression_is_greedy_and_keeps_the_order_of_equal_confidences(
+    count: int, is_class_agnostic: bool
+) -> None:
+    random: np.random.Generator = np.random.default_rng(9)
+    corners: np.ndarray = random.uniform(0, 400, (count, 2))
+    result: DetectionResult = DetectionResult.from_xyxy(
+        xyxy=np.hstack([corners, corners + random.uniform(20, 90, (count, 2))]),
+        confidences=random.integers(1, 6, count) / 5,
+        query_ids=random.integers(0, 2, count),
+        prompt=PROMPT,
+        image_size=ImageSize(width=500, height=500),
+    )
+    expected: DetectionResult = result.select(np.array(greedy_suppression(result, 0.3, is_class_agnostic)))
+    kept: DetectionResult = result.non_maximum_suppression(0.3, is_class_agnostic)
+    assert 0 < len(kept) < count
+    np.testing.assert_array_equal(kept.xyxy, expected.xyxy)
+    np.testing.assert_array_equal(kept.query_ids, expected.query_ids)
+
+
+def test_boxes_over_the_edge_do_not_suppress_those_of_other_classes() -> None:
+    # Built without clipping. torchvision moves classes apart by the largest coordinate, which negative ones undo.
+    result: DetectionResult = DetectionResult(
+        boxes=Boxes2D(np.array([[60.0, 60.0, 110.0, 110.0], [-51.0, -51.0, -1.0, -1.0]]), Box2DFormat.XYXY),
+        confidences=np.array([0.9, 0.8]),
+        query_ids=np.array([0, 1]),
+        prompt=PROMPT,
+        image_size=IMAGE_SIZE,
+    )
+    assert len(result.non_maximum_suppression(0.5)) == 2
