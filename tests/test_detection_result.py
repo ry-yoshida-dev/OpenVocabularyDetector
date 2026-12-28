@@ -41,6 +41,8 @@ def test_from_normalized_cxcywh() -> None:
 def test_filters_and_sort() -> None:
     result: DetectionResult = build_result()
     assert len(result.filter_by_confidence(0.5)) == 2
+    # A confidence equal to the threshold is kept.
+    assert result.filter_by_confidence(0.8).confidences.tolist() == [0.9, 0.8]
     assert result.sort_by_confidence().confidences.tolist() == [0.9, 0.8, 0.3]
 
 
@@ -140,3 +142,33 @@ def test_boxes_over_the_edge_do_not_suppress_those_of_other_classes() -> None:
         image_size=IMAGE_SIZE,
     )
     assert len(result.non_maximum_suppression(0.5)) == 2
+
+
+def test_editing_what_a_result_returns_does_not_change_the_result() -> None:
+    result: DetectionResult = build_result()
+    expected: np.ndarray = result.xyxy
+    for detection in result:
+        detection.box.value[:] = -1.0
+    result.xyxy[:] = -1.0
+    np.testing.assert_array_equal(result.xyxy, expected)
+
+
+def test_negative_indices_are_rejected_instead_of_counting_from_the_end() -> None:
+    result: DetectionResult = build_result()
+    with pytest.raises(IndexError, match="must not be negative"):
+        result.select(np.array([0, -1]))
+    with pytest.raises(IndexError, match="must not be negative"):
+        PROMPT.class_ids_of(np.array([-1]))
+    assert len(result.select(np.array([True, False, True]))) == 2
+
+
+@pytest.mark.parametrize(
+    ("xyxy", "message"), [(np.full((2, 4), np.nan), "must not be NaN"), (np.zeros((4, 2)), "must have shapes")]
+)
+def test_unusable_boxes_are_rejected_instead_of_dropped(xyxy: np.ndarray, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        DetectionResult.from_xyxy(xyxy, np.full(2, 0.5), np.zeros(2, dtype=np.int64), PROMPT, IMAGE_SIZE)
+    with pytest.raises(ValueError, match="must not be NaN"):
+        DetectionResult(
+            Boxes2D(np.full((1, 4), np.nan), Box2DFormat.XYXY), np.ones(1), np.zeros(1, int), PROMPT, IMAGE_SIZE
+        )
