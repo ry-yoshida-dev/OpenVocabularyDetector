@@ -9,12 +9,13 @@ the API.
 
 ### Changed
 
-- **Breaking:** the checkpoint loaders are with the backends.
+- **Breaking:** the checkpoint loaders are with the backends, and the presets module says what it does.
 
   | Before | After |
   | ------ | ----- |
   | `loading.CheckpointLoader` | `backends.checkpoint_loader.CheckpointLoader` |
   | `loading.TransformersCheckpointLoader` | `backends.transformers_checkpoint_loader.TransformersCheckpointLoader` |
+  | `presets.DETECTOR_PRESETS` | `preset_loader.DETECTOR_PRESETS`, still importable from `open_vocabulary_detector` |
 
 ## [0.2.0] - 2026-12-28
 

@@ -1,4 +1,4 @@
-"""The packaged presets, each naming weights with the settings they run with."""
+"""Loading of the packaged presets, each naming weights with the settings they run with."""
 
 from dictconfig_handler import PresetCatalog
 

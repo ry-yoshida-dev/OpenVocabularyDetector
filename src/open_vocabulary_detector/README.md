@@ -10,7 +10,7 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | --------- | ----------- |
 | [detector.py](./detector.py) | `OpenVocabularyDetector`, the runtime-independent base with `detect` and `detect_images`. |
 | [detector_loader.py](./detector_loader.py) | `DetectorLoader`, which loads the detector of its settings. |
-| [presets.py](./presets.py) | `DETECTOR_PRESETS`, the presets of `config/` by name. |
+| [preset_loader.py](./preset_loader.py) | `DETECTOR_PRESETS`, which loads the presets of `config/` by name. |
 | [settings/](./settings/README.md) | `DetectorSettings`, everything needed to load and run a detector. |
 | [cache/](./cache/README.md) | Query embedding caches. |
 | [config/](./config/README.md) | YAML presets of every backend, buildable into `DetectorSettings`. |
