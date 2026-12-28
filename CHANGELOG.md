@@ -7,6 +7,12 @@ the API.
 
 ## [Unreleased]
 
+Needs InferenceEngine 0.7.0.
+
+### Changed
+
+- The presets write out `fixed_batch_size`, the Core ML option InferenceEngine 0.7.0 adds, at its default of null.
+
 ### Fixed
 
 - The hint shown without Ultralytics installs with `uv` from the index of these packages, since `pip` can take packages of
