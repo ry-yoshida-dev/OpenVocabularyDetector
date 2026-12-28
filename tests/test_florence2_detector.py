@@ -15,6 +15,7 @@ from open_vocabulary_detector import (
     DetectionThresholds,
     DetectorBackend,
     DetectorSettings,
+    OpenVocabularyDetector,
     Prompt,
     load_detector,
 )
@@ -72,3 +73,24 @@ def test_every_query_is_generated_as_by_the_transformers_processor(
         np.testing.assert_allclose(result.xyxy, expected.xyxy)
         assert result.query_ids.tolist() == expected.query_ids.tolist()
         assert set(result.confidences.tolist()) <= {Florence2Detector.DETECTION_CONFIDENCE}
+
+
+def test_images_are_encoded_once_for_every_query(monkeypatch: pytest.MonkeyPatch, florence2_checkpoint: Path) -> None:
+    monkeypatch.setattr(Florence2Detector, "MAX_NEW_TOKENS", 2)
+    detector: OpenVocabularyDetector = load_detector(
+        DetectorSettings(
+            backend=DetectorBackend.FLORENCE2,
+            weights=WeightsSettings(name=str(florence2_checkpoint)),
+            thresholds=DetectionThresholds(confidence_threshold=0.5, nms_iou_threshold=None),
+            execution=RuntimeSettings(batch_size=2, device=Device.CPU),
+        )
+    )
+    assert isinstance(detector, Florence2Detector)
+    encoded_batch_sizes: list[int] = []
+
+    def record(module: torch.nn.Module, inputs: tuple[torch.Tensor, ...]) -> None:
+        encoded_batch_sizes.append(inputs[0].shape[0])
+
+    detector.model.model.vision_tower.register_forward_pre_hook(record)
+    detector.detect_images(IMAGES, Prompt.from_class_names(("cat", "dog", "cone")))
+    assert encoded_batch_sizes == [2]
