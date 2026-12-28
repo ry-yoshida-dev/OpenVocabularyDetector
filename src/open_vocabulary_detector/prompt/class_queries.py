@@ -205,11 +205,18 @@ class Prompt:
         query_ids : Int64Array
             Indices into ``queries``, any shape.
 
+        Raises
+        ------
+        IndexError
+            If an id is negative or not below the number of queries.
+
         Returns
         -------
         Int64Array
             Class ids, same shape as ``query_ids``.
         """
+        if bool((np.asarray(query_ids) < 0).any()):
+            raise IndexError(f"query ids must not be negative. got {query_ids}")
         query_class_ids: Int64Array = np.array(self.query_class_ids, dtype=np.int64)
         return query_class_ids[np.asarray(query_ids, dtype=np.int64)]
 

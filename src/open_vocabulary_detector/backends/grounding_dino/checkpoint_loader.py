@@ -36,7 +36,7 @@ class GroundingDinoCheckpointLoader(
         model: GroundingDinoForObjectDetection | MMGroundingDinoForObjectDetection = cls._load_model(
             location, cls.MODEL_CLASSES
         )
-        return model, GroundingDinoProcessor.from_pretrained(**location.keywords)
+        return model, cls._load_processor(location, GroundingDinoProcessor)
 
     @classmethod
     @override

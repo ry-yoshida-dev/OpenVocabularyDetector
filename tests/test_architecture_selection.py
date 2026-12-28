@@ -60,3 +60,11 @@ def test_pickled_weights_need_permission(grounding_dino_checkpoints: Path, tmp_p
     with pytest.raises(OSError):
         load_detector(settings)
     load_detector(replace(settings, weights=replace(settings.weights, is_pickle_allowed=True)))
+
+
+def test_checkpoint_without_its_vocabulary_is_refused(grounding_dino_checkpoints: Path, tmp_path: Path) -> None:
+    for path in (grounding_dino_checkpoints / "grounding-dino").iterdir():
+        if path.name != "tokenizer.json":
+            (tmp_path / path.name).write_bytes(path.read_bytes())
+    with pytest.raises(FileNotFoundError, match="has no tokenizer vocabulary"):
+        load_detector(grounding_settings(tmp_path))

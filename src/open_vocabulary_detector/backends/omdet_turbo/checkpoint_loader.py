@@ -22,7 +22,7 @@ class OmDetTurboCheckpointLoader(TransformersCheckpointLoader[OmDetTurboForObjec
     @override
     def load_parts(cls, location: TransformersLocation) -> tuple[OmDetTurboForObjectDetection, OmDetTurboProcessor]:
         model: OmDetTurboForObjectDetection = cls._load_model(location, (OmDetTurboForObjectDetection,))
-        return model, OmDetTurboProcessor.from_pretrained(**location.keywords)
+        return model, cls._load_processor(location, OmDetTurboProcessor)
 
     @classmethod
     @override

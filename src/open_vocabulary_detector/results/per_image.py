@@ -34,8 +34,8 @@ class DetectionResult:
     Raises
     ------
     ValueError
-        If array lengths disagree, boxes are not XYXY, a confidence is NaN or outside ``[0, 1]``, or a query id is
-        out of range.
+        If array lengths disagree, boxes are not XYXY, a coordinate is NaN, a confidence is NaN or outside ``[0, 1]``,
+        or a query id is out of range.
     """
 
     boxes: Boxes2D[FloatArray]
@@ -47,6 +47,8 @@ class DetectionResult:
     def __post_init__(self) -> None:
         if self.boxes.box_format is not Box2DFormat.XYXY:
             raise ValueError(f"boxes must be in XYXY format. got {self.boxes.box_format}")
+        if bool(np.isnan(self.boxes.value).any()):
+            raise ValueError(f"box coordinates must not be NaN. got {self.boxes.value.tolist()}")
         detection_count: int = len(self.boxes)
         if self.confidences.shape != (detection_count,):
             raise ValueError(f"confidences must have shape ({detection_count},). got {self.confidences.shape}")
@@ -86,14 +88,26 @@ class DetectionResult:
         image_size : ImageSize
             Size of the source image.
 
+        Raises
+        ------
+        ValueError
+            If the arrays do not have these shapes, or a coordinate is NaN.
+
         Returns
         -------
         DetectionResult
             Sanitized detections.
         """
-        boxes: Boxes2D[Float64Array] = Boxes2D(
-            np.asarray(xyxy, dtype=np.float64).reshape(-1, 4), Box2DFormat.XYXY
-        ).clipped(image_size.width, image_size.height)
+        if xyxy.shape != (len(confidences), 4) or len(query_ids) != len(confidences):
+            raise ValueError(
+                "xyxy, confidences and query_ids must have shapes (N, 4), (N,) and (N,). "
+                + f"got {xyxy.shape}, {confidences.shape} and {query_ids.shape}"
+            )
+        if bool(np.isnan(xyxy).any()):
+            raise ValueError(f"box coordinates must not be NaN. got {xyxy.tolist()}")
+        boxes: Boxes2D[Float64Array] = Boxes2D(np.asarray(xyxy, dtype=np.float64), Box2DFormat.XYXY).clipped(
+            image_size.width, image_size.height
+        )
         is_valid: BoolArray = boxes.is_valid()
         return cls(
             boxes=boxes[is_valid],
@@ -136,7 +150,7 @@ class DetectionResult:
         scale: Float64Array = np.array(
             [image_size.width, image_size.height, image_size.width, image_size.height], dtype=np.float64
         )
-        absolute_cxcywh: Float64Array = np.asarray(normalized_cxcywh, dtype=np.float64).reshape(-1, 4) * scale
+        absolute_cxcywh: Float64Array = np.asarray(normalized_cxcywh, dtype=np.float64) * scale
         return cls.from_xyxy(
             xyxy=Boxes2D(absolute_cxcywh, Box2DFormat.CXCYWH).to_format(Box2DFormat.XYXY),
             confidences=confidences,
@@ -173,14 +187,14 @@ class DetectionResult:
     @property
     def xyxy(self) -> Float64Array:
         """
-        Boxes as a plain array.
+        Copy of the boxes as a plain array.
 
         Returns
         -------
         Float64Array
             Absolute XYXY pixel boxes, shape (N, 4).
         """
-        return np.asarray(self.boxes.value, dtype=np.float64)
+        return np.array(self.boxes.value, dtype=np.float64)
 
     @property
     def class_names(self) -> tuple[str, ...]:
@@ -231,11 +245,18 @@ class DetectionResult:
         indices : BoolArray | Int64Array
             Boolean mask of shape (N,) or integer indices.
 
+        Raises
+        ------
+        IndexError
+            If the mask has another shape, or an index is negative or not below N.
+
         Returns
         -------
         DetectionResult
             Detections at the given indices, in the given order.
         """
+        if indices.dtype != np.bool_ and bool((indices < 0).any()):
+            raise IndexError(f"indices must not be negative. got {indices}")
         return DetectionResult(
             boxes=Boxes2D.register(value=self.xyxy[indices].reshape(-1, 4), box2d_format=Box2DFormat.XYXY),
             confidences=self.confidences[indices],

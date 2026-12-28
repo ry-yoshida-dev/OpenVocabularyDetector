@@ -12,3 +12,7 @@ class Boxes:
 
 class Results:
     boxes: Boxes | None
+
+    def __init__(
+        self, orig_img: NDArray[np.uint8], path: str, names: dict[int, str], boxes: torch.Tensor | None = None
+    ) -> None: ...

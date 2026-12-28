@@ -105,8 +105,12 @@ def test_query_validation() -> None:
 
 def test_reference_validation() -> None:
     np.testing.assert_allclose(build_reference([[10, 10, 40, 40]]).normalized_xyxy, [[0.1, 0.2, 0.4, 0.8]])
+
+
+@pytest.mark.parametrize("box", [[-1, 0, 10, 10], [0, -1, 10, 10], [0, 0, 101, 10], [0, 0, 10, 51]])
+def test_reference_boxes_over_an_edge_of_the_image_are_rejected(box: list[float]) -> None:
     with pytest.raises(ValueError, match="inside the 100x50 image"):
-        build_reference([[0, 0, 10, 60]])
+        build_reference([box])
 
 
 @pytest.mark.parametrize(
@@ -127,3 +131,14 @@ def test_bare_strings_are_not_read_as_one_query_per_character() -> None:
         Prompt.from_class_names("dog")
     with pytest.raises(TypeError, match="phrases of 'car' must be a sequence"):
         Prompt.from_texts({"car": "suv"})
+
+
+def test_references_copy_the_image_and_the_boxes() -> None:
+    image: Image.Image = Image.new("RGB", (20, 10), (1, 2, 3))
+    value: np.ndarray = np.array([[0.0, 0.0, 5.0, 5.0]])
+    reference: VisualReference = VisualReference(image=image, boxes=Boxes2D(value, Box2DFormat.XYXY))
+    image.paste((9, 9, 9), (0, 0, 20, 10))
+    value[:] = -1.0
+    reference.xyxy[:] = -1.0
+    assert reference.image.getpixel((0, 0)) == (1, 2, 3)
+    assert reference.xyxy.tolist() == [[0.0, 0.0, 5.0, 5.0]]

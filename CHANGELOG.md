@@ -20,7 +20,13 @@ Needs InferenceEngine 0.7.0.
   | `VisualReference` with a NaN box or a box without area | embedded an arbitrary patch | `ValueError` |
   | `DetectionResult` with a confidence that is NaN or outside `[0, 1]` | accepted | `ValueError` |
   | A `transformers` model predicting NaN, such as after an overflow in `float16` | an image without detections | `FloatingPointError` |
+  | A checkpoint folder or export without its tokenizer vocabulary, such as one copied in part | every phrase was read as the same unknown token | `FileNotFoundError` |
+  | `DetectionResult` with a box coordinate that is NaN | dropped by `from_xyxy` and `from_normalized_cxcywh`, kept by the constructor | `ValueError` |
+  | `DetectionResult.from_xyxy` with boxes of another shape than (N, 4), such as (4, N) | read as other boxes when the number of values was the same | `ValueError` |
+  | `DetectionResult.select` and `Prompt.class_ids_of` with a negative index | counted from the end | `IndexError` |
 
+- `VisualReference` copies its image and boxes, and `DetectionResult.xyxy`, `VisualReference.xyxy` and the boxes of the
+  `Detection`s of a result are copies.
 - The `ultralytics` extra needs Ultralytics 8.4.163.
 - OmDet-Turbo embeds every text of a prompt once, instead of once per image of the first mini-batch, and for every
   mini-batch when a prompt has more than 100 queries.
@@ -42,7 +48,15 @@ Needs InferenceEngine 0.7.0.
   other backend.
 - YOLOE kept the queries of the previous prompt when only their order or their reference images changed, and so reported
   wrong classes, with Ultralytics 8.4.80 and some later versions, which are no longer accepted.
-- Grounding DINO failed with `selected index k out of range` on very elongated images.
+- OmDet-Turbo, Grounding DINO, YOLO-World and YOLOE could give a thread the detections of the prompt of another thread
+  using the same detector.
+- A visual query changed when the caller edited its reference image or boxes before the first detection, and a result when
+  the caller edited the box of one of its detections.
+- Grounding DINO failed with `selected index k out of range` on very elongated images, and with an error about missing size
+  keys on those over 2666 times as long as wide.
+- A text query too long for its model is named by the error, before any image is encoded. OWL-ViT and OWLv2 raised
+  `tuple index out of range` and OmDet-Turbo asked for truncation when a shorter query was given with it; Florence-2
+  failed with `index out of range in self`, also for a query holding `<image>`.
 - `examples/detect_directory.py` opened every image of the directory at once and failed with `Too many open files`.
 - The hint shown without Ultralytics installs with `uv` from the index of these packages, since `pip` can take packages of
   the same names from PyPI, and names the CLIP that `uv` takes from GitHub only when it is named.

@@ -54,9 +54,12 @@ class GroundingDinoDetector(OpenVocabularyDetector):
 
     def _caption_of(self, prompt: Prompt) -> TokenizedCaption:
         caption: GroundingCaption = GroundingCaption.from_queries(prompt.query_texts)
-        if self._tokenized_caption is None or self._tokenized_caption.caption != caption:
-            self._tokenized_caption = self._tokenize(caption)
-        return self._tokenized_caption
+        # Read once, as another thread may replace it by the caption of its own prompt.
+        tokenized_caption: TokenizedCaption | None = self._tokenized_caption
+        if tokenized_caption is None or tokenized_caption.caption != caption:
+            tokenized_caption = self._tokenize(caption)
+            self._tokenized_caption = tokenized_caption
+        return tokenized_caption
 
     def _tokenize(self, caption: GroundingCaption) -> TokenizedCaption:
         encoding: BatchEncoding = self.processor.tokenizer(
@@ -72,6 +75,30 @@ class GroundingDinoDetector(OpenVocabularyDetector):
                 + "split the queries into several prompts."
             )
         return tokenized_caption
+
+    def _thicken(self, image: Image.Image) -> Image.Image:
+        """
+        Stretch the short side of an image so elongated that the processor would shrink it to no pixel at all.
+
+        Predicted boxes are relative to the image, so stretching does not move them.
+
+        Parameters
+        ----------
+        image : Image.Image
+            RGB image.
+
+        Returns
+        -------
+        Image.Image
+            The image, or a copy whose short side keeps at least one pixel.
+        """
+        longest_edge: int | None = self.processor.image_processor.size.longest_edge
+        if longest_edge is None:
+            return image
+        shortest_side: int = math.ceil(max(image.size) / longest_edge)
+        if min(image.size) >= shortest_side:
+            return image
+        return image.resize((max(image.width, shortest_side), max(image.height, shortest_side)))
 
     def _pad_narrow_images(
         self, pixel_values: torch.Tensor, pixel_mask: torch.Tensor
@@ -102,7 +129,9 @@ class GroundingDinoDetector(OpenVocabularyDetector):
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         tokenized_caption: TokenizedCaption = self._caption_of(prompt)
-        image_inputs: BatchEncoding = self.processor.image_processor(images=list(images), return_tensors="pt")
+        image_inputs: BatchEncoding = self.processor.image_processor(
+            images=[self._thicken(image) for image in images], return_tensors="pt"
+        )
         pixel_values, pixel_mask = self._pad_narrow_images(image_inputs["pixel_values"], image_inputs["pixel_mask"])
         batch_size: int = len(images)
         with torch.inference_mode():

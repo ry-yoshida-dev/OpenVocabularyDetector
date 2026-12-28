@@ -30,7 +30,7 @@ def load_exported_detector(settings: DetectorSettings, model_downloader: ModelDo
     Raises
     ------
     FileNotFoundError
-        If ``weights.name`` is not an export directory.
+        If ``weights.name`` is not an export directory, or lacks a model or the vocabulary of the tokenizer.
     ValueError
         If the export was made for another runtime.
     TypeError
@@ -47,6 +47,7 @@ def load_exported_detector(settings: DetectorSettings, model_downloader: ModelDo
     processor: object = cast(object, AutoProcessor.from_pretrained(directory))
     if not isinstance(processor, OwlViTProcessor | Owlv2Processor):
         raise TypeError(f"{directory} holds no OWL processor. got {type(processor)}")
+    OwlCheckpointLoader.check_vocabulary(processor.tokenizer, str(directory))
     return OwlDetector(
         settings=settings,
         license=license,

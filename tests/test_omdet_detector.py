@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -98,3 +99,19 @@ def test_every_text_is_embedded_once_whatever_the_images_and_the_cache_size(omde
 def test_query_longer_than_the_text_encoder_is_rejected(detector: OpenVocabularyDetector) -> None:
     with pytest.raises(ValueError, match="must fit in 77 tokens"):
         detector.detect(IMAGES[0], Prompt.from_class_names(("cat " * 80,)))
+    with pytest.raises(ValueError, match="got 81 tokens for 'cat cat"):
+        detector.detect(IMAGES[0], Prompt.from_class_names(("dog", " ".join(["cat"] * 79))))
+
+
+def test_threads_with_different_prompts_share_a_detector(detector: OpenVocabularyDetector) -> None:
+    prompts: list[Prompt] = [Prompt.from_class_names(names) for names in (("cat", "dog"), ("dog", "a"), ("a",))]
+    expected: list[DetectionResult] = [detector.detect(IMAGES[0], prompt) for prompt in prompts]
+
+    def detect(prompt: Prompt) -> DetectionResult:
+        return detector.detect(IMAGES[0], prompt)
+
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        results: list[DetectionResult] = list(executor.map(detect, prompts * 20))
+    for index, result in enumerate(results):
+        np.testing.assert_allclose(result.confidences, expected[index % len(prompts)].confidences, atol=1e-5)
+        assert result.query_ids.tolist() == expected[index % len(prompts)].query_ids.tolist()

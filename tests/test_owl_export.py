@@ -204,3 +204,14 @@ def test_only_owl_checkpoints_loaded_with_pytorch_are_exported(checkpoint_direct
         DetectorExporter().export(exported_settings(settings, tmp_path, RuntimeKind.ONNX), tmp_path / "exported")
     assert not (tmp_path / "unsupported").exists()
     assert not (tmp_path / "exported").exists()
+
+
+def test_export_without_its_vocabulary_is_refused(
+    checkpoint_directory: Path, onnx_exports: dict[str, Path], tmp_path: Path
+) -> None:
+    for path in onnx_exports["owlv2"].iterdir():
+        if path.name != "tokenizer.json":
+            (tmp_path / path.name).write_bytes(path.read_bytes())
+    settings: DetectorSettings = torch_settings(checkpoint_directory / "owlv2")
+    with pytest.raises(FileNotFoundError, match="has no tokenizer vocabulary"):
+        load_detector(exported_settings(settings, tmp_path, RuntimeKind.ONNX))

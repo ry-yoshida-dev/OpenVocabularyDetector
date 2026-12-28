@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 import numpy as np
@@ -75,6 +75,17 @@ def test_detect_images_thresholds_sorts_and_batches() -> None:
     assert results[0].confidences.tolist() == pytest.approx([0.9, 0.7, 0.6])
     assert results[0].class_ids.tolist() == [0, 0, 1]
     assert results[0].image_size == ImageSize(width=100, height=50)
+
+
+def test_confidence_equal_to_the_threshold_is_kept() -> None:
+    thresholds: DetectionThresholds = DetectionThresholds(
+        confidence_threshold=float(torch.tensor(0.6)), nms_iou_threshold=None
+    )
+    detector: StubDetector = StubDetector(
+        license=License.MIT, settings=replace(build_settings(), thresholds=thresholds)
+    )
+    result: DetectionResult = detector.detect(Image.new("RGB", (100, 50)), Prompt.from_class_names(("cat", "dog")))
+    assert result.confidences.tolist() == pytest.approx([0.9, 0.7, 0.6])
 
 
 class PaddingStubDetector(StubDetector):

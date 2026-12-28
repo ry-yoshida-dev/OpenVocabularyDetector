@@ -45,8 +45,13 @@ class TokenizedCaption:
             raise ValueError(
                 f"query_token_mask must have shape (Q, {self.token_count}). got {tuple(self.query_token_mask.shape)}"
             )
-        if not bool(self.query_token_mask.any(dim=1).all()):
-            raise ValueError("every query must map to at least one token.")
+        is_tokenized: list[bool] = [bool(token_mask.any()) for token_mask in self.query_token_mask]
+        if not all(is_tokenized):
+            queries: list[str] = [self.caption.text[start:end] for start, end in self.caption.query_spans]
+            raise ValueError(
+                "every query must map to at least one token. "
+                + f"got {[query for query, is_kept in zip(queries, is_tokenized, strict=True) if not is_kept]}"
+            )
 
     @classmethod
     def from_encoding(cls, caption: GroundingCaption, encoding: BatchEncoding) -> "TokenizedCaption":

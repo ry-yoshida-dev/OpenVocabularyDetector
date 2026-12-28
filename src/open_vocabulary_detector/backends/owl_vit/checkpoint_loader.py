@@ -35,7 +35,7 @@ class OwlCheckpointLoader(
         processor_class: type[OwlViTProcessor | Owlv2Processor] = (
             OwlViTProcessor if isinstance(model, OwlViTForObjectDetection) else Owlv2Processor
         )
-        return model, processor_class.from_pretrained(**location.keywords)
+        return model, cls._load_processor(location, processor_class)
 
     @classmethod
     @override

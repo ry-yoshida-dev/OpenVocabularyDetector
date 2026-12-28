@@ -5,7 +5,7 @@ from inference_engine import TorchDevicePlacement
 from license_kit import LicenseExpression
 from model_downloader import ModelDownloader, TransformersLocation
 from model_loader.transformers import TransformersLoader
-from transformers import PreTrainedModel, ProcessorMixin
+from transformers import PreTrainedModel, PreTrainedTokenizerBase, ProcessorMixin
 
 from ..detector import OpenVocabularyDetector
 from ..settings import DetectorSettings
@@ -46,7 +46,8 @@ class TransformersCheckpointLoader[ModelT: PreTrainedModel, ProcessorT: Processo
         ValueError
             If the checkpoint has an architecture of another backend.
         OSError
-            If the checkpoint cannot be found, or has only pickled weights and those are not allowed.
+            If the checkpoint cannot be found, has no tokenizer vocabulary, or has only pickled weights and those are not
+            allowed.
         """
 
     @classmethod
@@ -79,3 +80,32 @@ class TransformersCheckpointLoader[ModelT: PreTrainedModel, ProcessorT: Processo
                 + f"this one loads: {', '.join(supported)}"
             )
         return loader.load_model(supported[model_type])
+
+    @classmethod
+    def _load_processor(cls, location: TransformersLocation, processor_class: type[ProcessorT]) -> ProcessorT:
+        processor: ProcessorT = processor_class.from_pretrained(**location.keywords)
+        cls.check_vocabulary(processor.tokenizer, location.keywords["pretrained_model_name_or_path"])
+        return processor
+
+    @staticmethod
+    def check_vocabulary(tokenizer: PreTrainedTokenizerBase, location: str) -> None:
+        """
+        Refuse a tokenizer loaded without its vocabulary, which reads every query as the same unknown token.
+
+        ``transformers`` makes a vocabulary of the special tokens alone when the files of the vocabulary are missing,
+        as in a folder copied in part, and says nothing.
+
+        Parameters
+        ----------
+        tokenizer : PreTrainedTokenizerBase
+            Loaded tokenizer.
+        location : str
+            Where it was loaded from, named by the error.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the vocabulary holds special tokens only.
+        """
+        if tokenizer.vocab_size <= len(tokenizer.all_special_tokens):
+            raise FileNotFoundError(f"{location} has no tokenizer vocabulary, such as tokenizer.json.")
