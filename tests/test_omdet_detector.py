@@ -18,6 +18,7 @@ from open_vocabulary_detector import (
     Prompt,
     load_detector,
 )
+from open_vocabulary_detector.backends.omdet_turbo import OmDetTurboDetector
 
 RANDOM: np.random.Generator = np.random.default_rng(5)
 IMAGES: list[Image.Image] = [
@@ -71,6 +72,27 @@ def test_detections_match_the_transformers_model_while_prompts_change(
             np.testing.assert_allclose(result.confidences, expected.confidences, atol=1e-5)
             np.testing.assert_allclose(result.xyxy, expected.xyxy, atol=1e-3)
             assert result.query_ids.tolist() == expected.query_ids.tolist()
+
+
+def test_every_text_is_embedded_once_whatever_the_images_and_the_cache_size(omdet_checkpoint: Path) -> None:
+    detector: OpenVocabularyDetector = load_detector(
+        DetectorSettings(
+            backend=DetectorBackend.OMDET_TURBO,
+            weights=WeightsSettings(name=str(omdet_checkpoint)),
+            thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=None),
+            execution=RuntimeSettings(batch_size=2, device=Device.CPU),
+        )
+    )
+    assert isinstance(detector, OmDetTurboDetector)
+    detector.model.language_cache_class.capacity = 2
+    text_counts: list[int] = []
+
+    def count_texts(_: torch.nn.Module, arguments: tuple[torch.Tensor, ...]) -> None:
+        text_counts.append(len(arguments[0]))
+
+    detector.model.language_backbone.register_forward_pre_hook(count_texts)
+    detector.detect_images(IMAGES * 2, Prompt.from_class_names(("cat", "dog", "a")))
+    assert text_counts == [3, 1]
 
 
 def test_query_longer_than_the_text_encoder_is_rejected(detector: OpenVocabularyDetector) -> None:
