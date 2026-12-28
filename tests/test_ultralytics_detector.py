@@ -1,5 +1,8 @@
+import dataclasses
 import io
-from collections.abc import Sequence
+import time
+from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -9,6 +12,7 @@ from geometry import Box2DFormat, Boxes2D
 from inference_engine import Device, Precision, RuntimeSettings, TorchDevicePlacement
 from license_kit import License
 from model_downloader import WeightsSettings
+from numpy.typing import NDArray
 from PIL import Image
 
 from open_vocabulary_detector import (
@@ -16,10 +20,12 @@ from open_vocabulary_detector import (
     DetectionThresholds,
     DetectorBackend,
     DetectorSettings,
+    OpenVocabularyDetector,
     Prompt,
     TextQuery,
     VisualQuery,
     VisualReference,
+    load_detector,
 )
 
 if TYPE_CHECKING:
@@ -146,6 +152,7 @@ def test_models_run_on_the_gpu_of_the_placement(monkeypatch: pytest.MonkeyPatch)
     from open_vocabulary_detector.backends.ultralytics.detectors import yolo_e
 
     devices: list[object] = []
+    boxes: list[NDArray[np.float64]] = []
 
     class RecordingPredictor:
         def __init__(self, *, overrides: dict[str, str | int | bool]) -> None:
@@ -153,7 +160,8 @@ def test_models_run_on_the_gpu_of_the_placement(monkeypatch: pytest.MonkeyPatch)
 
         def setup_model(self, model: object, verbose: bool) -> None: ...
 
-        def set_prompts(self, prompts: object) -> None: ...
+        def set_prompts(self, prompts: Mapping[str, NDArray[np.float64]]) -> None:
+            boxes.append(prompts["bboxes"])
 
         def get_vpe(self, source: object) -> torch.Tensor:
             return torch.ones(1, 1, EMBEDDING_DIM)
@@ -171,3 +179,103 @@ def test_models_run_on_the_gpu_of_the_placement(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(detector.model, "predict", record_predict)
     assert len(detector.detect(IMAGE, reference_prompt(IMAGE, [0.0, 0.0, 100.0, 100.0]))) == 0
     assert devices == ["cuda:1", "cuda:1"]
+    # The predictor takes boxes in pixels.
+    np.testing.assert_array_equal(boxes, [[[0.0, 0.0, 100.0, 100.0]]])
+
+
+def test_threads_with_different_prompts_share_a_detector(
+    monkeypatch: pytest.MonkeyPatch, detector: "YoloEDetector"
+) -> None:
+    from ultralytics.engine.results import Results
+
+    class LetterResults(Results):
+        def __init__(self) -> None:
+            self.boxes = None
+
+    active_letters: list[int] = []
+
+    def record_predict(source: Sequence[np.ndarray], **_: object) -> list[Results]:
+        time.sleep(0.005)  # lets another thread replace the prompt of the model, if it can
+        active_letters.append(int(active_embeddings(detector)[0].argmax()) - len(source[0]))
+        return [LetterResults() for _ in source]
+
+    monkeypatch.setattr(detector.model, "predict", record_predict)
+    # The height of each image tells which prompt it was given with.
+    letters: list[str] = ["a", "b", "c"] * 6
+
+    def detect(letter: str) -> None:
+        detector.detect(Image.new("RGB", (8, ord(letter))), Prompt.from_class_names((letter,)))
+
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        list(executor.map(detect, letters))
+    assert active_letters == [0] * len(letters)
+
+
+@pytest.mark.parametrize(("nms_iou_threshold", "model_iou_threshold"), [(0.4, 0.4), (None, 1.0)])
+@pytest.mark.parametrize(("precision", "quantize"), [(Precision.FLOAT32, None), (Precision.FLOAT16, 16)])
+def test_settings_and_bgr_pixels_reach_the_model(
+    monkeypatch: pytest.MonkeyPatch,
+    detector: "YoloEDetector",
+    nms_iou_threshold: float | None,
+    model_iou_threshold: float,
+    precision: Precision,
+    quantize: int | None,
+) -> None:
+    from ultralytics.engine.results import Results
+
+    options: dict[str, object] = {}
+
+    def record_predict(source: Sequence[np.ndarray], **given: object) -> list[Results]:
+        options.update(given, pixel=source[0][0, 0].tolist())
+        return [Results(orig_img=source[0], path="", names={0: "cat"}, boxes=torch.tensor([[1, 1, 5, 5, 0.9, 0]]))]
+
+    monkeypatch.setattr(detector.model, "predict", record_predict)
+    settings: DetectorSettings = dataclasses.replace(
+        detector.settings,
+        thresholds=DetectionThresholds(confidence_threshold=0.3, nms_iou_threshold=nms_iou_threshold),
+        execution=RuntimeSettings(device=Device.CPU, precision=precision),
+    )
+    monkeypatch.setattr(detector, "settings", settings)
+    result: DetectionResult = detector.detect(Image.new("RGB", (8, 8), (10, 20, 30)), Prompt.from_class_names(("cat",)))
+    assert result.xyxy.tolist() == [[1.0, 1.0, 5.0, 5.0]]
+    assert options["pixel"] == [30, 20, 10]
+    assert (options["conf"], options["iou"], options["agnostic_nms"]) == (0.3, model_iou_threshold, False)
+    assert options["quantize"] == quantize
+
+
+def ultralytics_settings(backend: DetectorBackend, name: str, precision: Precision) -> DetectorSettings:
+    return DetectorSettings(
+        backend=backend,
+        weights=WeightsSettings(name=name, license=License.AGPL_3_0_ONLY),
+        thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=None),
+        execution=RuntimeSettings(device=Device.CPU, precision=precision),
+    )
+
+
+def test_backend_decides_the_detector_and_yolo_world_scores_the_phrases(monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("ultralytics")
+    from ultralytics.engine.results import Results
+
+    from open_vocabulary_detector.backends.ultralytics import YoloEDetector, YoloWorldDetector
+
+    def predict_nothing(source: Sequence[np.ndarray], **_: object) -> list[Results]:
+        return [Results(orig_img=image, path="", names={}) for image in source]
+
+    assert isinstance(
+        load_detector(ultralytics_settings(DetectorBackend.YOLOE, "yoloe-11s.yaml", Precision.FLOAT32)), YoloEDetector
+    )
+    detector: OpenVocabularyDetector = load_detector(
+        ultralytics_settings(DetectorBackend.YOLO_WORLD, "yolov8s-worldv2.yaml", Precision.FLOAT32)
+    )
+    assert isinstance(detector, YoloWorldDetector)
+    classes: list[list[str]] = []
+    monkeypatch.setattr(detector.model, "set_classes", classes.append)
+    monkeypatch.setattr(detector.model, "predict", predict_nothing)
+    detector.detect(IMAGE.resize((32, 32)), Prompt.from_texts({"car": ("suv", "taxi"), "dog": ("dog",)}))
+    assert classes == [["suv", "taxi", "dog"]]
+
+
+def test_bfloat16_is_refused_before_the_weights_are_loaded() -> None:
+    pytest.importorskip("ultralytics")
+    with pytest.raises(ValueError, match="bfloat16 is not supported"):
+        load_detector(ultralytics_settings(DetectorBackend.YOLOE, "missing.pt", Precision.BFLOAT16))

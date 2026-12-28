@@ -1,6 +1,7 @@
 from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from threading import Lock
 from typing import ClassVar, override
 
 import numpy as np
@@ -44,6 +45,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     model: ModelT
     placement: TorchDevicePlacement
     _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
+    _prompt_lock: Lock = field(default_factory=Lock, init=False, repr=False)
 
     @abstractmethod
     def _apply_prompt(self, prompt: Prompt) -> None:
@@ -67,7 +69,11 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
         images: Sequence[Image.Image],
         prompt: Prompt,
     ) -> list[DetectionResult]:
-        self._activate(prompt)
+        with self._prompt_lock:
+            self._activate(prompt)
+            return self._detect_active_prompt(images, prompt)
+
+    def _detect_active_prompt(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         nms_iou_threshold: float | None = self.settings.thresholds.nms_iou_threshold
         predictions: list[Results] = [
             prediction
