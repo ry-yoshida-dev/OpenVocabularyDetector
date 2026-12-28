@@ -92,6 +92,44 @@ def describe_query(query: PromptQuery) -> str:
             return f"<{len(references)} reference images>"
 
 
+def read_image(path: Path) -> Image.Image:
+    """
+    Read an image completely and close its file.
+
+    Parameters
+    ----------
+    path : Path
+        Image file.
+
+    Returns
+    -------
+    Image.Image
+        Decoded image.
+    """
+    with Image.open(path) as image:
+        image.load()
+        return image
+
+
+def print_result(path: Path, result: DetectionResult) -> None:
+    """
+    Print the detections of one image.
+
+    Parameters
+    ----------
+    path : Path
+        Image file the detections are for.
+    result : DetectionResult
+        Detections of the image.
+    """
+    print(f"{path.name}: {len(result)} detections")
+    for detection in result:
+        print(
+            f"  {detection.class_name:20s} {describe_query(detection.matched_query):20s} {detection.confidence:.3f} "
+            + f"{detection.box.value.round(1).tolist()}"
+        )
+
+
 def main() -> None:
     """
     Parse arguments, run detection and print the detections of each image.
@@ -166,16 +204,12 @@ def main() -> None:
     detector: OpenVocabularyDetector = load_detector(settings)
     prompt: Prompt = parse_prompt(arguments.classes)
 
-    images: list[Image.Image] = [Image.open(path) for path in image_paths]
-    results: list[DetectionResult] = detector.detect_images(images, prompt)
-
-    for path, result in zip(image_paths, results, strict=True):
-        print(f"{path.name}: {len(result)} detections")
-        for detection in result:
-            print(
-                f"  {detection.class_name:20s} {describe_query(detection.matched_query):20s} {detection.confidence:.3f} "
-                + f"{detection.box.value.round(1).tolist()}"
-            )
+    # One mini-batch at a time, as a directory may hold more images than fit in memory or than files can be open.
+    for start in range(0, len(image_paths), arguments.batch_size):
+        batch_paths: list[Path] = image_paths[start : start + arguments.batch_size]
+        results: list[DetectionResult] = detector.detect_images([read_image(path) for path in batch_paths], prompt)
+        for path, result in zip(batch_paths, results, strict=True):
+            print_result(path, result)
 
 
 if __name__ == "__main__":

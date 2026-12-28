@@ -171,6 +171,24 @@ class MismatchedDetector(StubDetector):
         )
 
 
+@dataclass(eq=False, kw_only=True)
+class NanDetector(StubDetector):
+    is_box_nan: bool
+
+    def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
+        query_probabilities: torch.Tensor = torch.full((1, 2, 2), 0.9)
+        boxes: torch.Tensor = torch.full((1, 2, 4), 0.5)
+        (boxes if self.is_box_nan else query_probabilities)[0, 1, 1] = torch.nan
+        return self._postprocess(query_probabilities, boxes, prompt, [ImageSize.from_image(image) for image in images])
+
+
+@pytest.mark.parametrize("is_box_nan", [False, True])
+def test_nan_predictions_raise_instead_of_passing_as_no_detection(is_box_nan: bool) -> None:
+    detector: NanDetector = NanDetector(license=License.MIT, settings=build_settings(), is_box_nan=is_box_nan)
+    with pytest.raises(FloatingPointError, match="predicted NaN in float32"):
+        detector.detect(Image.new("RGB", (4, 4)), Prompt.from_class_names(("cat", "dog")))
+
+
 def test_boxes_and_probabilities_of_different_counts_are_rejected() -> None:
     with pytest.raises(ValueError, match="must have shapes"):
         MismatchedDetector(license=License.MIT, settings=build_settings()).detect(
