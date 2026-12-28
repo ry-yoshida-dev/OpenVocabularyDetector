@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Changed
 
 - **Breaking:** detectors are loaded by a function, and the checkpoint loaders are with the backends.
