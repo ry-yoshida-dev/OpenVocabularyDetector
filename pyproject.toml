@@ -23,14 +23,14 @@ dependencies = [
     "torchvision",
     "transformers>=5.9,<6",
     "array-type>=0.1.0",
-    "dictconfig-handler>=0.3.0",
+    "dictconfig-handler>=0.3.1",
     "geometry>=0.3.0",
-    "image-container>=0.5.0",
-    "image-tools>=0.1.1",
-    "inference-engine>=0.6.0",
+    "image-container>=0.5.1",
+    "image-tools>=0.3.0",
+    "inference-engine>=0.8.0",
     "license-kit>=0.5.0",
-    "model-downloader>=0.5.0",
-    "model-loader[transformers]>=0.1.0",
+    "model-downloader>=0.6.0",
+    "model-loader[transformers]>=0.2.0",
 ]
 
 [project.urls]
@@ -40,8 +40,8 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.163", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-onnx = ["inference-engine[onnx]>=0.6.0"]
-triton = ["inference-engine[triton]>=0.6.0"]
+onnx = ["inference-engine[onnx]>=0.8.0"]
+triton = ["inference-engine[triton]>=0.8.0"]
 dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "omegaconf", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]
