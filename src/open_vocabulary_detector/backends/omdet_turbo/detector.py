@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 from typing import ClassVar, override
 
 import torch
-from image_size import ImageSize
-from inference_engine import TorchRuntime
+from image_tools import ImageSize
+from inference_engine import TorchDevicePlacement
 from PIL import Image
 from transformers import BatchEncoding, OmDetTurboForObjectDetection, OmDetTurboProcessor
 
@@ -30,8 +30,8 @@ class OmDetTurboDetector(OpenVocabularyDetector):
     processor : OmDetTurboProcessor
         Processor of the checkpoint.
     model : OmDetTurboForObjectDetection
-        Model of the checkpoint, prepared by ``runtime``.
-    runtime : TorchRuntime
+        Model of the checkpoint, prepared by ``placement``.
+    placement : TorchDevicePlacement
         Device and precision of the model.
     """
 
@@ -40,7 +40,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
 
     processor: OmDetTurboProcessor
     model: OmDetTurboForObjectDetection
-    runtime: TorchRuntime
+    placement: TorchDevicePlacement
     _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
     _class_tokens: BatchEncoding = field(default_factory=BatchEncoding, init=False, repr=False)
     _task_tokens: BatchEncoding = field(default_factory=BatchEncoding, init=False, repr=False)
@@ -55,7 +55,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
                 truncation=True,
                 max_length=self.TEXT_TOKEN_LIMIT,
                 return_tensors="pt",
-            ).to(self.runtime.device)
+            ).to(self.placement.device)
             self._active_prompt = prompt
 
     def _tokenize_classes(self, query_texts: Sequence[str]) -> BatchEncoding:
@@ -65,7 +65,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
         token_count: int = tokens["input_ids"].shape[1]
         if token_count > self.TEXT_TOKEN_LIMIT:
             raise ValueError(f"text queries must fit in {self.TEXT_TOKEN_LIMIT} tokens. got {token_count} tokens")
-        return tokens.to(self.runtime.device)
+        return tokens.to(self.placement.device)
 
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
@@ -75,12 +75,14 @@ class OmDetTurboDetector(OpenVocabularyDetector):
         query_count: int = len(prompt.queries)
         with torch.inference_mode():
             outputs = self.model(
-                pixel_values=self.runtime.to_model_input(image_inputs["pixel_values"]),
+                pixel_values=self.placement.to_model_input(image_inputs["pixel_values"]),
                 classes_input_ids=self._class_tokens["input_ids"].repeat(batch_size, 1),
                 classes_attention_mask=self._class_tokens["attention_mask"].repeat(batch_size, 1),
                 tasks_input_ids=self._task_tokens["input_ids"].expand(batch_size, -1),
                 tasks_attention_mask=self._task_tokens["attention_mask"].expand(batch_size, -1),
-                classes_structure=torch.full((batch_size,), query_count, dtype=torch.long, device=self.runtime.device),
+                classes_structure=torch.full(
+                    (batch_size,), query_count, dtype=torch.long, device=self.placement.device
+                ),
             )
         return self._postprocess(
             query_probabilities=outputs.decoder_class_logits[..., :query_count].float().sigmoid(),

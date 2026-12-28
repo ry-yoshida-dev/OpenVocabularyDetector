@@ -1,7 +1,7 @@
 from .per_key import EmbeddingCache
-from .store import QueryEmbeddingStore
+from .query_embedder import QueryEmbedder
 
 __all__ = [
     "EmbeddingCache",
-    "QueryEmbeddingStore",
+    "QueryEmbedder",
 ]

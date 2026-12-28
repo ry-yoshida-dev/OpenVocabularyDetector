@@ -1,6 +1,6 @@
 from typing import ClassVar, override
 
-from inference_engine import TorchRuntime
+from inference_engine import TorchDevicePlacement
 from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import OmDetTurboForObjectDetection, OmDetTurboProcessor
@@ -30,9 +30,11 @@ class OmDetTurboCheckpointLoader(TransformersCheckpointLoader[OmDetTurboForObjec
         cls,
         settings: DetectorSettings,
         license: LicenseExpression,
-        runtime: TorchRuntime,
+        placement: TorchDevicePlacement,
         model: OmDetTurboForObjectDetection,
         processor: OmDetTurboProcessor,
     ) -> OmDetTurboDetector:
-        runtime.prepare_model(model)
-        return OmDetTurboDetector(settings=settings, license=license, processor=processor, model=model, runtime=runtime)
+        placement.prepare_model(model)
+        return OmDetTurboDetector(
+            settings=settings, license=license, processor=processor, model=model, placement=placement
+        )

@@ -13,5 +13,5 @@ OWL-ViT and OWLv2 through `transformers` (`DetectorBackend.OWL_VIT`), with text 
 | [text_encoder.py](./text_encoder.py) | `OwlTextEncoder`: query embeddings. |
 | [checkpoint_loader.py](./checkpoint_loader.py) | `OwlCheckpointLoader`, which loads both versions. |
 | [weights.py](./weights.py) | `OWL_VIT_WEIGHTS`, the pinned checkpoints with their license and training datasets. |
-| [image_fitting.py](./image_fitting.py) | `ImageFitting`, how an image fits the model input. |
+| [input_box_mapper.py](./input_box_mapper.py) | `InputBoxMapper`, which maps boxes between an image and the model input. |
 | [box_query_selector.py](./box_query_selector.py) | `OwlBoxQuerySelector`, which picks the embedding representing a reference box. |

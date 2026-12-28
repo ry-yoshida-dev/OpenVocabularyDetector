@@ -11,9 +11,9 @@ Pinned to the commits read in December 2026, with the files ``from_pretrained`` 
 """
 
 from license_kit import DatasetTerms, License, WorkOrigin
-from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersPublisher
+from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersWeightsFactory
 
-_OWL_VIT: TransformersPublisher = TransformersPublisher(
+_OWL_VIT: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="google",
     origin=WorkOrigin(
         authors="Matthias Minderer et al., Google Research",
@@ -22,7 +22,7 @@ _OWL_VIT: TransformersPublisher = TransformersPublisher(
     ),
     weights_license=License.APACHE_2_0,
 )
-_OWLV2: TransformersPublisher = TransformersPublisher(
+_OWLV2: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="google",
     origin=WorkOrigin(
         authors="Matthias Minderer, Alexey Gritsenko, Neil Houlsby, Google DeepMind",

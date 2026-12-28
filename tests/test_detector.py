@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 from geometry import Box2DFormat, Boxes2D
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import Device, RuntimeSettings
 from license_kit import License
 from model_downloader import WeightsSettings

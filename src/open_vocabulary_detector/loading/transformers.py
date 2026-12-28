@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from typing import override
 
-from inference_engine import TorchRuntime
+from inference_engine import TorchDevicePlacement
 from license_kit import LicenseExpression
 from model_downloader import ModelDownloader, TransformersLocation
 from model_loader.transformers import TransformersLoader
@@ -20,10 +20,10 @@ class TransformersCheckpointLoader[ModelT: PreTrainedModel, ProcessorT: Processo
     @classmethod
     @override
     def load(cls, settings: DetectorSettings, model_downloader: ModelDownloader) -> OpenVocabularyDetector:
-        runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
+        placement: TorchDevicePlacement = TorchDevicePlacement(settings.execution.device, settings.execution.precision)
         location: TransformersLocation = model_downloader.locate(cls.WEIGHTS, settings.weights)
         model, processor = cls.load_parts(location)
-        return cls._detector(settings, location.license, runtime, model, processor)
+        return cls._detector(settings, location.license, placement, model, processor)
 
     @classmethod
     @abstractmethod
@@ -55,12 +55,12 @@ class TransformersCheckpointLoader[ModelT: PreTrainedModel, ProcessorT: Processo
         cls,
         settings: DetectorSettings,
         license: LicenseExpression,
-        runtime: TorchRuntime,
+        placement: TorchDevicePlacement,
         model: ModelT,
         processor: ProcessorT,
     ) -> OpenVocabularyDetector:
         """
-        Put a loaded model on its runtime and build the detector running it.
+        Put a loaded model on its device and build the detector running it.
         """
 
     @classmethod

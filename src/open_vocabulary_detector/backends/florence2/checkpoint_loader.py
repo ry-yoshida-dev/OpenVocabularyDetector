@@ -1,6 +1,6 @@
 from typing import ClassVar, override
 
-from inference_engine import TorchRuntime
+from inference_engine import TorchDevicePlacement
 from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import Florence2ForConditionalGeneration, Florence2Processor
@@ -30,9 +30,11 @@ class Florence2CheckpointLoader(TransformersCheckpointLoader[Florence2ForConditi
         cls,
         settings: DetectorSettings,
         license: LicenseExpression,
-        runtime: TorchRuntime,
+        placement: TorchDevicePlacement,
         model: Florence2ForConditionalGeneration,
         processor: Florence2Processor,
     ) -> Florence2Detector:
-        runtime.prepare_model(model)
-        return Florence2Detector(settings=settings, license=license, processor=processor, model=model, runtime=runtime)
+        placement.prepare_model(model)
+        return Florence2Detector(
+            settings=settings, license=license, processor=processor, model=model, placement=placement
+        )

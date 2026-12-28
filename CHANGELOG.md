@@ -47,7 +47,7 @@ Detections are unchanged, and directories exported before still load. Needs `inf
   | preset keys `detector.device`, `detector.batch_size`, ... | `detector.execution.device`, `detector.execution.batch_size`, ... |
   | default `batch_size` of 8 | 16, that of `RuntimeSettings`; every preset keeps its own |
   | `from open_vocabulary_detector import Device, Precision, RuntimeKind, ...` | `from inference_engine import ...` |
-  | `from open_vocabulary_detector import ImageSize`, also from its `result` | `from image_size import ImageSize` |
+  | `from open_vocabulary_detector import ImageSize`, also from its `result` | `from image_tools import ImageSize` |
   | `options.DetectorBackend`, `options.DetectionThresholds` | `backends.DetectorBackend`, `settings.DetectionThresholds`, both also importable from `open_vocabulary_detector` |
 
 - **Breaking:** OWL-ViT and OWLv2 are exported by the steps of `inference_engine`.
@@ -65,10 +65,21 @@ Detections are unchanged, and directories exported before still load. Needs `inf
   | ------ | ----- |
   | `GroundingDetector`, `MMGroundingDinoDetector`, `GroundingDinoVariant` | `GroundingDinoDetector` |
   | `OwlViTDetector`, `Owlv2Detector`, `OwlVersion` | `OwlDetector` |
-  | `ImageFitting.STRETCH`, `ImageFitting.PAD_TO_SQUARE` | `ImageFitting(is_padded_to_square=False)`, `ImageFitting(is_padded_to_square=True)` |
+  | `ImageFitting.STRETCH`, `ImageFitting.PAD_TO_SQUARE` | `InputBoxMapper(is_padded_to_square=False)`, `InputBoxMapper(is_padded_to_square=True)` |
 
 - Settings with runtime `onnx` or `triton` and a backend other than `owl_vit` are refused as such by a `ValueError`;
   before, the export directory was looked for first.
+
+- **Breaking:** classes are named after what they do; what they compute is unchanged.
+
+  | Before | After |
+  | ------ | ----- |
+  | `cache.QueryEmbeddingStore`, `cache.store` | `cache.QueryEmbedder`, `cache.query_embedder` |
+  | `backends.florence2.TaskText`, `backends.florence2.task_text` | `backends.florence2.TaskTextWriter`, `backends.florence2.task_text_writer` |
+  | `backends.owl_vit.ImageFitting`, `backends.owl_vit.image_fitting` | `backends.owl_vit.InputBoxMapper`, `backends.owl_vit.input_box_mapper` |
+  | `runtime` of the PyTorch detectors, a `TorchRuntime` | `placement`, a `TorchDevicePlacement` |
+
+- **Breaking:** `ImageSize` comes from `image-tools`, into which `image-size` was merged. Import it from `image_tools`.
 
 ### Removed
 

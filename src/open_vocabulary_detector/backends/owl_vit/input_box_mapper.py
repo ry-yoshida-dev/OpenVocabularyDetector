@@ -2,13 +2,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import torch
-from image_size import ImageSize
+from image_tools import ImageSize
 
 
 @dataclass(frozen=True)
-class ImageFitting:
+class InputBoxMapper:
     """
-    How an OWL processor fits an image into the square model input, which decides what predicted boxes are relative to.
+    Maps boxes between an image and the square model input an OWL processor fits it into.
 
     Attributes
     ----------

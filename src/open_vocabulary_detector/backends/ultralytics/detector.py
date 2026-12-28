@@ -5,8 +5,8 @@ from typing import ClassVar, override
 
 import numpy as np
 import torch
-from image_size import ImageSize
-from inference_engine import Precision, TorchRuntime
+from image_tools import ImageSize
+from inference_engine import Precision, TorchDevicePlacement
 from PIL import Image
 from ultralytics.engine.model import Model
 from ultralytics.engine.results import Results
@@ -32,7 +32,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     ----------
     model : ModelT
         Loaded Ultralytics model.
-    runtime : TorchRuntime
+    placement : TorchDevicePlacement
         Device Ultralytics runs the model on.
     """
 
@@ -40,7 +40,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     HALF_PRECISION_QUANTIZE_BITS: ClassVar[int] = 16
 
     model: ModelT
-    runtime: TorchRuntime
+    placement: TorchDevicePlacement
     _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
 
     @abstractmethod
@@ -73,7 +73,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
                 source=list(images),
                 conf=self.settings.thresholds.confidence_threshold,
                 iou=self.DISABLED_NMS_IOU_THRESHOLD if nms_iou_threshold is None else nms_iou_threshold,
-                device=self.runtime.device.type,
+                device=self.placement.device.type,
                 quantize=self.HALF_PRECISION_QUANTIZE_BITS
                 if self.settings.execution.precision is Precision.FLOAT16
                 else None,

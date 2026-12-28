@@ -1,6 +1,6 @@
 from typing import ClassVar, override
 
-from inference_engine import Precision, TorchRuntime
+from inference_engine import Precision, TorchDevicePlacement
 from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, ModelDownloader
 from ultralytics.models.yolo.model import YOLOE, YOLOWorld
@@ -32,11 +32,11 @@ class UltralyticsCheckpointLoader(CheckpointLoader):
         if settings.weights.revision is not None or settings.weights.is_pickle_allowed:
             raise ValueError(f"revision and is_pickle_allowed are for transformers checkpoints. got {settings.weights}")
         license: LicenseExpression = model_downloader.check_use(cls.WEIGHTS, settings.weights)
-        runtime: TorchRuntime = TorchRuntime(settings.execution.device, settings.execution.precision)
+        placement: TorchDevicePlacement = TorchDevicePlacement(settings.execution.device, settings.execution.precision)
         if settings.backend is DetectorBackend.YOLOE:
             return YoloEDetector(
-                settings=settings, license=license, model=YOLOE(settings.weights.name), runtime=runtime
+                settings=settings, license=license, model=YOLOE(settings.weights.name), placement=placement
             )
         return YoloWorldDetector(
-            settings=settings, license=license, model=YOLOWorld(settings.weights.name), runtime=runtime
+            settings=settings, license=license, model=YOLOWorld(settings.weights.name), placement=placement
         )

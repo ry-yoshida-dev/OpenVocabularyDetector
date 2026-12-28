@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from geometry import Box2DFormat
-from image_size import ImageSize
+from image_tools import ImageSize
 
 from open_vocabulary_detector import DetectionResult, Prompt, TextQuery
 

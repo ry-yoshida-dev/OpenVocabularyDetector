@@ -5,8 +5,8 @@ from typing import ClassVar, cast, override
 import numpy as np
 import torch
 from array_type import Float64Array, Int64Array
-from image_size import ImageSize
-from inference_engine import TorchRuntime
+from image_tools import ImageSize
+from inference_engine import TorchDevicePlacement
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Florence2ForConditionalGeneration, Florence2Processor
 
@@ -15,7 +15,7 @@ from ...prompt import Prompt
 from ...results import DetectionResult
 from ..backend import DetectorBackend
 from .location_parser import LocationParser
-from .task_text import TaskText
+from .task_text_writer import TaskTextWriter
 from .token_generator import TokenGenerator
 
 
@@ -41,8 +41,8 @@ class Florence2Detector(OpenVocabularyDetector):
     processor : Florence2Processor
         Processor of the checkpoint.
     model : Florence2ForConditionalGeneration
-        Model of the checkpoint, prepared by ``runtime``.
-    runtime : TorchRuntime
+        Model of the checkpoint, prepared by ``placement``.
+    placement : TorchDevicePlacement
         Device and precision of the model.
     """
 
@@ -54,18 +54,18 @@ class Florence2Detector(OpenVocabularyDetector):
 
     processor: Florence2Processor
     model: Florence2ForConditionalGeneration
-    runtime: TorchRuntime
-    _task_text: TaskText = field(init=False, repr=False)
+    placement: TorchDevicePlacement
+    _task_text_writer: TaskTextWriter = field(init=False, repr=False)
 
     @override
     def __post_init__(self) -> None:
         super().__post_init__()
-        self._task_text = TaskText(self.processor)
+        self._task_text_writer = TaskTextWriter(self.processor)
 
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         image_inputs: BatchFeature = self.processor.image_processor(images=list(images), return_tensors="pt")
-        pixel_values: torch.Tensor = self.runtime.to_model_input(image_inputs["pixel_values"])
+        pixel_values: torch.Tensor = self.placement.to_model_input(image_inputs["pixel_values"])
         image_boxes: list[list[Float64Array]] = [[] for _ in images]
         image_query_ids: list[list[Int64Array]] = [[] for _ in images]
         for query_id, query_text in enumerate(prompt.query_texts):
@@ -97,10 +97,10 @@ class Florence2Detector(OpenVocabularyDetector):
         return [LocationParser.parse(generated_text) for generated_text in generated_texts]
 
     def _tokenize_query(self, query_text: str) -> torch.Tensor:
-        prompt_text: str = self._task_text.write(self.TASK_TOKEN, query_text)
+        prompt_text: str = self._task_text_writer.write(self.TASK_TOKEN, query_text)
         encoding: BatchEncoding = self.processor.tokenizer(prompt_text, add_special_tokens=False, return_tensors="pt")
         input_ids: torch.Tensor = encoding["input_ids"]
-        return self.runtime.to_device(input_ids)
+        return self.placement.to_device(input_ids)
 
     def _build_result(
         self,

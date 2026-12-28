@@ -1,6 +1,6 @@
 from typing import ClassVar, override
 
-from inference_engine import TorchModelRuntime, TorchRuntime
+from inference_engine import TorchDevicePlacement, TorchModelRuntime
 from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import Owlv2ForObjectDetection, Owlv2Processor, OwlViTForObjectDetection, OwlViTProcessor
@@ -43,7 +43,7 @@ class OwlCheckpointLoader(
         cls,
         settings: DetectorSettings,
         license: LicenseExpression,
-        runtime: TorchRuntime,
+        placement: TorchDevicePlacement,
         model: OwlViTForObjectDetection | Owlv2ForObjectDetection,
         processor: OwlViTProcessor | Owlv2Processor,
     ) -> OwlDetector:
@@ -53,10 +53,10 @@ class OwlCheckpointLoader(
             license=license,
             processor=processor,
             image_encoder=TorchModelRuntime(
-                OwlImageEncoder(model), runtime, OwlImageEncoder.INPUT_NAMES, OwlImageEncoder.OUTPUT_NAMES
+                OwlImageEncoder(model), placement, OwlImageEncoder.INPUT_NAMES, OwlImageEncoder.OUTPUT_NAMES
             ),
             text_encoder=TorchModelRuntime(
-                text_encoder, runtime, OwlTextEncoder.INPUT_NAMES, OwlTextEncoder.OUTPUT_NAMES
+                text_encoder, placement, OwlTextEncoder.INPUT_NAMES, OwlTextEncoder.OUTPUT_NAMES
             ),
             text_token_limit=text_encoder.token_limit,
         )

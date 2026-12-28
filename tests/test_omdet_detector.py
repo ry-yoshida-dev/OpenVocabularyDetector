@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import Device, RuntimeSettings
 from model_downloader import WeightsSettings
 from PIL import Image

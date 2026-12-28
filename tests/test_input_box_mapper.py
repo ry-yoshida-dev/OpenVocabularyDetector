@@ -1,11 +1,11 @@
 import pytest
 import torch
-from image_size import ImageSize
+from image_tools import ImageSize
 
-from open_vocabulary_detector.backends.owl_vit import ImageFitting
+from open_vocabulary_detector.backends.owl_vit import InputBoxMapper
 
-STRETCH: ImageFitting = ImageFitting(is_padded_to_square=False)
-PAD_TO_SQUARE: ImageFitting = ImageFitting(is_padded_to_square=True)
+STRETCH: InputBoxMapper = InputBoxMapper(is_padded_to_square=False)
+PAD_TO_SQUARE: InputBoxMapper = InputBoxMapper(is_padded_to_square=True)
 WIDE_IMAGE: ImageSize = ImageSize(width=200, height=100)
 TALL_IMAGE: ImageSize = ImageSize(width=100, height=400)
 

@@ -4,18 +4,18 @@ from typing import ClassVar, override
 
 import numpy as np
 import torch
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import Array, ModelRuntime
 from PIL import Image
 from transformers import BatchEncoding, BatchFeature, Owlv2Processor, OwlViTProcessor
 
-from ...cache import QueryEmbeddingStore
+from ...cache import QueryEmbedder
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt, VisualReference
 from ...results import DetectionResult
 from ..backend import DetectorBackend
 from .box_query_selector import OwlBoxQuerySelector
-from .image_fitting import ImageFitting
+from .input_box_mapper import InputBoxMapper
 
 
 @dataclass(eq=False, kw_only=True)
@@ -50,25 +50,23 @@ class OwlDetector(OpenVocabularyDetector):
     image_encoder: ModelRuntime
     text_encoder: ModelRuntime
     text_token_limit: int
-    _image_fitting: ImageFitting = field(init=False, repr=False)
-    _query_embeddings: QueryEmbeddingStore = field(init=False, repr=False)
+    _input_box_mapper: InputBoxMapper = field(init=False, repr=False)
+    _query_embedder: QueryEmbedder = field(init=False, repr=False)
 
     @override
     def __post_init__(self) -> None:
         super().__post_init__()
-        self._image_fitting = ImageFitting(is_padded_to_square=isinstance(self.processor, Owlv2Processor))
-        self._query_embeddings = QueryEmbeddingStore(
-            embed_texts=self._embed_texts, embed_references=self._embed_references
-        )
+        self._input_box_mapper = InputBoxMapper(is_padded_to_square=isinstance(self.processor, Owlv2Processor))
+        self._query_embedder = QueryEmbedder(embed_texts=self._embed_texts, embed_references=self._embed_references)
 
     @override
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         patches: dict[str, torch.Tensor] = self._encode_images(images)
-        logits: torch.Tensor = self._score(patches, self._query_embeddings.embed(prompt).float())
+        logits: torch.Tensor = self._score(patches, self._query_embedder.embed(prompt).float())
         image_sizes: list[ImageSize] = [ImageSize.from_image(image) for image in images]
         return self._postprocess(
             query_probabilities=logits.sigmoid(),
-            normalized_cxcywh=self._image_fitting.boxes_to_image(patches["boxes"], image_sizes),
+            normalized_cxcywh=self._input_box_mapper.boxes_to_image(patches["boxes"], image_sizes),
             prompt=prompt,
             image_sizes=image_sizes,
         )
@@ -115,7 +113,7 @@ class OwlDetector(OpenVocabularyDetector):
     def _embed_reference(self, reference: VisualReference) -> torch.Tensor:
         patches: dict[str, torch.Tensor] = self._encode_images([self._to_rgb(reference.image)])
         return OwlBoxQuerySelector.select(
-            target_xyxy=self._image_fitting.boxes_to_input(
+            target_xyxy=self._input_box_mapper.boxes_to_input(
                 torch.from_numpy(reference.normalized_xyxy), ImageSize.from_image(reference.image)
             ),
             predicted_cxcywh=patches["boxes"][0],

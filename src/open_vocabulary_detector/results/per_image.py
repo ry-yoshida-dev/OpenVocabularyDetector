@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float64Array, FloatArray, Int64Array
 from geometry import BboxCalculator, Box2D, Box2DFormat, Boxes2D
-from image_size import ImageSize
+from image_tools import ImageSize
 
 from ..prompt import Prompt
 from .detection import Detection

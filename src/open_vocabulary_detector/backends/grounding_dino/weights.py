@@ -10,9 +10,9 @@ Pinned to the commits read in December 2026, with the files ``from_pretrained`` 
 """
 
 from license_kit import DatasetTerms, License, WorkOrigin
-from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersPublisher
+from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersWeightsFactory
 
-_GROUNDING_DINO: TransformersPublisher = TransformersPublisher(
+_GROUNDING_DINO: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="IDEA-Research",
     origin=WorkOrigin(
         authors="Shilong Liu et al., IDEA-Research",
@@ -21,7 +21,7 @@ _GROUNDING_DINO: TransformersPublisher = TransformersPublisher(
     ),
     weights_license=License.APACHE_2_0,
 )
-_MM_GROUNDING_DINO: TransformersPublisher = TransformersPublisher(
+_MM_GROUNDING_DINO: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="openmmlab-community",
     origin=WorkOrigin(
         authors="Xiangyu Zhao et al., OpenMMLab",
@@ -30,7 +30,7 @@ _MM_GROUNDING_DINO: TransformersPublisher = TransformersPublisher(
     ),
     weights_license=License.APACHE_2_0,
 )
-_LLMDET: TransformersPublisher = TransformersPublisher(
+_LLMDET: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="iSEE-Laboratory",
     origin=WorkOrigin(
         authors="Shenghao Fu et al., iSEE-Laboratory",

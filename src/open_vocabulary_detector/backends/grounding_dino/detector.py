@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 from typing import ClassVar, override
 
 import torch
-from image_size import ImageSize
-from inference_engine import TorchRuntime
+from image_tools import ImageSize
+from inference_engine import TorchDevicePlacement
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -37,8 +37,8 @@ class GroundingDinoDetector(OpenVocabularyDetector):
     processor : GroundingDinoProcessor
         Processor of the checkpoint.
     model : GroundingDinoForObjectDetection | MMGroundingDinoForObjectDetection
-        Model of the checkpoint, prepared by ``runtime``.
-    runtime : TorchRuntime
+        Model of the checkpoint, prepared by ``placement``.
+    placement : TorchDevicePlacement
         Device and precision of the model.
     """
 
@@ -46,7 +46,7 @@ class GroundingDinoDetector(OpenVocabularyDetector):
 
     processor: GroundingDinoProcessor
     model: GroundingDinoForObjectDetection | MMGroundingDinoForObjectDetection
-    runtime: TorchRuntime
+    placement: TorchDevicePlacement
     _tokenized_caption: TokenizedCaption | None = field(default=None, init=False, repr=False)
 
     def _caption_of(self, prompt: Prompt) -> TokenizedCaption:
@@ -59,7 +59,9 @@ class GroundingDinoDetector(OpenVocabularyDetector):
         encoding: BatchEncoding = self.processor.tokenizer(
             caption.text, return_offsets_mapping=True, return_tensors="pt"
         )
-        tokenized_caption: TokenizedCaption = TokenizedCaption.from_encoding(caption, encoding.to(self.runtime.device))
+        tokenized_caption: TokenizedCaption = TokenizedCaption.from_encoding(
+            caption, encoding.to(self.placement.device)
+        )
         max_text_length: int = self.model.config.max_text_len
         if tokenized_caption.token_count > max_text_length:
             raise ValueError(
@@ -75,8 +77,8 @@ class GroundingDinoDetector(OpenVocabularyDetector):
         batch_size: int = len(images)
         with torch.inference_mode():
             outputs = self.model(
-                pixel_values=self.runtime.to_model_input(image_inputs["pixel_values"]),
-                pixel_mask=self.runtime.to_device(image_inputs["pixel_mask"]),
+                pixel_values=self.placement.to_model_input(image_inputs["pixel_values"]),
+                pixel_mask=self.placement.to_device(image_inputs["pixel_mask"]),
                 input_ids=tokenized_caption.input_ids.expand(batch_size, -1),
                 attention_mask=tokenized_caption.attention_mask.expand(batch_size, -1),
                 token_type_ids=tokenized_caption.token_type_ids.expand(batch_size, -1),

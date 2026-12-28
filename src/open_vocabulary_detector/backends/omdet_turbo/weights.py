@@ -7,9 +7,9 @@ Pinned to the commit read in December 2026, with the files ``from_pretrained`` r
 """
 
 from license_kit import DatasetTerms, License, WorkOrigin
-from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersPublisher
+from model_downloader import ModelCatalog, SnapshotFile, TransformersFile, TransformersWeightsFactory
 
-_OM_AI_LAB: TransformersPublisher = TransformersPublisher(
+_OM_AI_LAB: TransformersWeightsFactory = TransformersWeightsFactory(
     owner="omlab",
     origin=WorkOrigin(
         authors="Tiancheng Zhao et al., Om AI Lab",

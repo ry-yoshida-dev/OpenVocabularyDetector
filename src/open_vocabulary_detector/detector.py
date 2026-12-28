@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
 from array_type import BoolArray, Float64Array, Int64Array
-from image_size import ImageSize
+from image_tools import ImageSize
 from license_kit import LicenseExpression
 from PIL import Image
 

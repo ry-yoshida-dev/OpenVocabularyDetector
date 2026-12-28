@@ -3,7 +3,7 @@ from typing import cast
 from transformers import Florence2Processor
 
 
-class TaskText:
+class TaskTextWriter:
     """
     Writes the text Florence-2 reads for a task, as its processor does when it is given the images too.
 
