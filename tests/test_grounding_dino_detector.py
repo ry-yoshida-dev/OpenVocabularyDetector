@@ -40,32 +40,34 @@ def detector(grounding_dino_checkpoints: Path) -> OpenVocabularyDetector:
 
 
 def transformers_detections(weights_path: Path) -> list[DetectionResult]:
+    """Detections of every image run on its own, without the padding a mini-batch of mixed sizes would get."""
     model: GroundingDinoForObjectDetection = GroundingDinoForObjectDetection.from_pretrained(weights_path)
     processor: GroundingDinoProcessor = GroundingDinoProcessor.from_pretrained(weights_path)
-    inputs: BatchFeature = BatchFeature(
-        dict(processor(images=IMAGES, text=["traffic cone . cat . dog ."] * len(IMAGES))), tensor_type="pt"
-    )
-    with torch.no_grad():  # from_pretrained leaves the model in evaluation mode
-        outputs = model(**inputs)
-    # Tokens: [CLS] traffic cone . cat . dog . [SEP]
-    token_probabilities: torch.Tensor = outputs.logits.sigmoid()
-    query_probabilities: torch.Tensor = torch.stack(
-        [token_probabilities[..., tokens].amax(dim=-1) for tokens in ([1, 2], [4], [6])], dim=-1
-    )
-    confidences, query_ids = query_probabilities.max(dim=-1)
-    return [
-        DetectionResult.from_normalized_cxcywh(
-            outputs.pred_boxes[index].double().numpy(),
-            confidences[index].double().numpy(),
-            query_ids[index].numpy(),
+    results: list[DetectionResult] = []
+    for image in IMAGES:
+        inputs: BatchFeature = BatchFeature(
+            dict(processor(images=[image], text=["traffic cone . cat . dog ."])), tensor_type="pt"
+        )
+        with torch.no_grad():  # from_pretrained leaves the model in evaluation mode
+            outputs = model(**inputs)
+        # Tokens: [CLS] traffic cone . cat . dog . [SEP]
+        token_probabilities: torch.Tensor = outputs.logits[0].sigmoid()
+        query_probabilities: torch.Tensor = torch.stack(
+            [token_probabilities[..., tokens].amax(dim=-1) for tokens in ([1, 2], [4], [6])], dim=-1
+        )
+        confidences, query_ids = query_probabilities.max(dim=-1)
+        result: DetectionResult = DetectionResult.from_normalized_cxcywh(
+            outputs.pred_boxes[0].double().numpy(),
+            confidences.double().numpy(),
+            query_ids.numpy(),
             PROMPT,
             ImageSize.from_image(image),
-        ).sort_by_confidence()
-        for index, image in enumerate(IMAGES)
-    ]
+        )
+        results.append(result.sort_by_confidence())
+    return results
 
 
-def test_detections_match_the_transformers_model(
+def test_detections_of_mixed_sizes_match_the_transformers_model(
     grounding_dino_checkpoints: Path, detector: OpenVocabularyDetector
 ) -> None:
     expected: list[DetectionResult] = transformers_detections(grounding_dino_checkpoints / "grounding-dino")
