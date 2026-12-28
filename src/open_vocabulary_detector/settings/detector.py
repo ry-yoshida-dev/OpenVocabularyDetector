@@ -10,7 +10,7 @@ from .thresholds import DetectionThresholds
 @dataclass(frozen=True, kw_only=True)
 class DetectorSettings:
     """
-    Everything ``DetectorLoader`` needs to load and run a detector: the ``detector`` section of a configuration.
+    Everything ``load_detector`` needs to load and run a detector: the ``detector`` section of a configuration.
 
     The fields are the same for every backend and map one-to-one onto the YAML presets in this package, so any
     dataclass builder turns a preset into settings (enums are written by value).

@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False)
 class OpenVocabularyDetector(ABC):
     """
-    Common base of every open-vocabulary detector, independent of the inference runtime; ``DetectorLoader`` creates it.
+    Common base of every open-vocabulary detector, independent of the inference runtime; ``load_detector`` creates it.
 
     Subclasses declare the ``BACKEND`` they implement, which defines the query kinds they accept;
     a prompt using another kind is rejected before any computation. The base owns the settings,

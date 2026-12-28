@@ -20,13 +20,13 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     OpenVocabularyDetector,
     Prompt,
     TextQuery,
     VisualQuery,
     VisualReference,
+    load_detector,
 )
 
 RANDOM: np.random.Generator = np.random.default_rng(3)
@@ -84,7 +84,7 @@ def transformers_detections(
 @pytest.mark.parametrize("version", VERSIONS)
 def test_text_queries_score_as_the_transformers_detection_model(checkpoint_directory: Path, version: str) -> None:
     weights_path: Path = checkpoint_directory / version
-    results: list[DetectionResult] = DetectorLoader.load(owl_settings(weights_path)).detect_images(
+    results: list[DetectionResult] = load_detector(owl_settings(weights_path)).detect_images(
         SQUARE_IMAGES, Prompt.from_class_names(CLASS_NAMES)
     )
     for result, (confidences, xyxy) in zip(
@@ -106,7 +106,7 @@ def reference_of(image: Image.Image, xyxy: list[float]) -> VisualReference:
 
 @pytest.mark.parametrize("version", VERSIONS)
 def test_visual_queries_average_their_references_and_mix_with_text(checkpoint_directory: Path, version: str) -> None:
-    detector: OpenVocabularyDetector = DetectorLoader.load(owl_settings(checkpoint_directory / version))
+    detector: OpenVocabularyDetector = load_detector(owl_settings(checkpoint_directory / version))
     reference: VisualReference = reference_of(SQUARE_IMAGES[1], [0.0, 0.0, 20.0, 20.0])
     single: DetectionResult = detector.detect(SQUARE_IMAGES[0], Prompt({"thing": (VisualQuery((reference,)),)}))
     repeated: DetectionResult = detector.detect(

@@ -9,10 +9,12 @@ the API.
 
 ### Changed
 
-- **Breaking:** the checkpoint loaders are with the backends, and the presets module says what it does.
+- **Breaking:** detectors are loaded by a function, and the checkpoint loaders are with the backends.
 
   | Before | After |
   | ------ | ----- |
+  | `DetectorLoader.load(settings, model_downloader)` | `load_detector(settings, model_downloader)` |
+  | `export.DetectorExportLoader.load(settings, model_downloader)` | `export.load_exported_detector(settings, model_downloader)` |
   | `loading.CheckpointLoader` | `backends.checkpoint_loader.CheckpointLoader` |
   | `loading.TransformersCheckpointLoader` | `backends.transformers_checkpoint_loader.TransformersCheckpointLoader` |
   | `presets.DETECTOR_PRESETS` | `preset_loader.DETECTOR_PRESETS`, still importable from `open_vocabulary_detector` |

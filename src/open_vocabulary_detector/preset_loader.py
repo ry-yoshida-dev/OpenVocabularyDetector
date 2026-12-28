@@ -10,6 +10,6 @@ DETECTOR_PRESETS: PresetCatalog[DetectorSettings] = PresetCatalog(
 """
 The YAML presets under ``config``, by ``<backend>/<name>``.
 
-``DetectorLoader.load(DETECTOR_PRESETS.load("yoloe/26s"))`` is the shortest way to a detector, and ``load_file`` reads
+``load_detector(DETECTOR_PRESETS.load("yoloe/26s"))`` is the shortest way to a detector, and ``load_file`` reads
 an edited copy of a preset.
 """
