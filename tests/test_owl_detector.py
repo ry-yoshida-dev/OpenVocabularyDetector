@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,8 @@ from open_vocabulary_detector import (
     VisualReference,
     load_detector,
 )
+from open_vocabulary_detector.backends.owl_vit import OwlDetector
+from open_vocabulary_detector.backends.owl_vit.box_query_selector import OwlBoxQuerySelector
 
 RANDOM: np.random.Generator = np.random.default_rng(3)
 # Square images: OWLv2 pads others to a square, and boxes predicted in the padding fall outside the image.
@@ -153,3 +156,84 @@ def test_boxes_of_images_that_are_not_square_match_the_transformers_processor(
         visible: np.ndarray = clipped[(clipped[:, 2] > clipped[:, 0]) & (clipped[:, 3] > clipped[:, 1])]
         assert 0 < len(visible)
         np.testing.assert_allclose(np.sort(result.xyxy, axis=0), np.sort(visible, axis=0), atol=1e-3)
+
+
+def test_query_longer_than_the_text_encoder_is_named_before_images_are_encoded(
+    monkeypatch: pytest.MonkeyPatch, checkpoint_directory: Path
+) -> None:
+    detector: OpenVocabularyDetector = load_detector(owl_settings(checkpoint_directory / "owlv2"))
+
+    def refuse(_: OwlDetector, images: Sequence[Image.Image]) -> dict[str, torch.Tensor]:
+        raise AssertionError(f"encoded {len(images)} images")
+
+    monkeypatch.setattr(OwlDetector, "_encode_images", refuse)
+    # Queries of different lengths, which make no array before they are padded.
+    with pytest.raises(ValueError, match=r"must fit in 12 tokens. got 22 tokens for 'cat( cat){19}'"):
+        detector.detect(SQUARE_IMAGES[0], Prompt.from_class_names(("dog", " ".join(["cat"] * 20))))
+
+
+def test_editing_a_reference_image_changes_no_query(checkpoint_directory: Path) -> None:
+    detector: OpenVocabularyDetector = load_detector(owl_settings(checkpoint_directory / "owlvit"))
+    image: Image.Image = SQUARE_IMAGES[1].copy()
+    prompts: list[Prompt] = [
+        Prompt({"thing": (VisualQuery((reference_of(source, [0.0, 0.0, 20.0, 20.0]),)),)})
+        for source in (SQUARE_IMAGES[1], image)
+    ]
+    image.paste((0, 0, 0), (0, 0, *image.size))
+    expected, result = (detector.detect(SQUARE_IMAGES[0], prompt) for prompt in prompts)
+    np.testing.assert_allclose(result.confidences, expected.confidences)
+
+
+def test_whole_reference_image_scores_as_the_transformers_image_guided_detection(checkpoint_directory: Path) -> None:
+    # Of OWL-ViT only: OWLv2 takes no reference box there, and queries by the patch of highest objectness instead.
+    weights_path: Path = checkpoint_directory / "owlvit"
+    target, reference = SQUARE_IMAGES
+    result: DetectionResult = load_detector(owl_settings(weights_path)).detect(
+        target,
+        Prompt({"thing": (VisualQuery((reference_of(reference, [0.0, 0.0, *map(float, reference.size)]),)),)}),
+    )
+    model: OwlViTForObjectDetection = OwlViTForObjectDetection.from_pretrained(weights_path)
+    processor: OwlViTProcessor = OwlViTProcessor.from_pretrained(weights_path)
+    pixels, query_pixels = (
+        processor.image_processor(images=[image], return_tensors="pt")["pixel_values"] for image in SQUARE_IMAGES
+    )
+    with torch.no_grad():  # from_pretrained leaves the model in evaluation mode
+        outputs = model.image_guided_detection(pixel_values=pixels, query_pixel_values=query_pixels)
+    assert outputs.logits is not None
+    expected: np.ndarray = outputs.logits[0].amax(dim=-1).sigmoid().double().numpy()
+    np.testing.assert_allclose(result.confidences, np.sort(expected)[::-1], atol=1e-5)
+
+
+def test_reference_of_16_bits_scores_as_its_8_bit_copy(checkpoint_directory: Path) -> None:
+    detector: OpenVocabularyDetector = load_detector(owl_settings(checkpoint_directory / "owlvit"))
+    pixels: np.ndarray = np.asarray(SQUARE_IMAGES[1].convert("L")).copy()
+    pixels[0, :2] = 0, 255  # the range of 16-bit pixels is stretched to that of 8 bits
+    result, expected = (
+        detector.detect(
+            SQUARE_IMAGES[0], Prompt({"thing": (VisualQuery((reference_of(source, [0.0, 0.0, 20.0, 20.0]),)),)})
+        )
+        for source in (Image.fromarray(pixels.astype(np.uint16) * 257), Image.fromarray(pixels))
+    )
+    np.testing.assert_allclose(result.confidences, expected.confidences)
+
+
+# OWLv2 pads the image of 60 x 24 pixels to 60 x 60.
+@pytest.mark.parametrize(("version", "expected"), [("owlvit", [0.0, 0.0, 0.5, 1.0]), ("owlv2", [0.0, 0.0, 0.5, 0.4])])
+def test_reference_box_is_relative_to_what_the_model_sees(
+    monkeypatch: pytest.MonkeyPatch, checkpoint_directory: Path, version: str, expected: list[float]
+) -> None:
+    targets: list[torch.Tensor] = []
+
+    def select(
+        target_xyxy: torch.Tensor, predicted_cxcywh: torch.Tensor, class_embeddings: torch.Tensor
+    ) -> torch.Tensor:
+        assert len(predicted_cxcywh) == len(class_embeddings)
+        targets.append(target_xyxy)
+        return class_embeddings[:1]
+
+    monkeypatch.setattr(OwlBoxQuerySelector, "select", select)
+    reference: VisualReference = reference_of(Image.new("RGB", (60, 24)), [0.0, 0.0, 30.0, 24.0])
+    load_detector(owl_settings(checkpoint_directory / version)).detect(
+        SQUARE_IMAGES[0], Prompt({"thing": (VisualQuery((reference,)),)})
+    )
+    np.testing.assert_allclose(torch.cat(targets).numpy(), [expected], atol=1e-6)

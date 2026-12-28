@@ -94,3 +94,26 @@ def test_images_are_encoded_once_for_every_query(monkeypatch: pytest.MonkeyPatch
     detector.model.model.vision_tower.register_forward_pre_hook(record)
     detector.detect_images(IMAGES, Prompt.from_class_names(("cat", "dog", "cone")))
     assert encoded_batch_sizes == [2]
+
+
+@pytest.mark.parametrize(
+    ("query_text", "message"), [("cat " * 600, "must fit in 1024 tokens"), ("a <image>", "must not contain '<image>'")]
+)
+def test_unreadable_query_is_refused_before_images_are_encoded(
+    monkeypatch: pytest.MonkeyPatch, florence2_checkpoint: Path, query_text: str, message: str
+) -> None:
+    detector: OpenVocabularyDetector = load_detector(
+        DetectorSettings(
+            backend=DetectorBackend.FLORENCE2,
+            weights=WeightsSettings(name=str(florence2_checkpoint)),
+            thresholds=DetectionThresholds(confidence_threshold=0.5, nms_iou_threshold=None),
+            execution=RuntimeSettings(batch_size=2, device=Device.CPU),
+        )
+    )
+
+    def refuse(_: Florence2Detector, pixel_values: torch.Tensor) -> torch.Tensor:
+        raise AssertionError(f"encoded {len(pixel_values)} images")
+
+    monkeypatch.setattr(Florence2Detector, "_encode_images", refuse)
+    with pytest.raises(ValueError, match=message):
+        detector.detect(IMAGES[0], Prompt.from_class_names(("dog", query_text)))

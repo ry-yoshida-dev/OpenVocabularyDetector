@@ -40,6 +40,9 @@ class OpenVocabularyDetector(ABC):
     Images of any mode are converted to RGB: transparent pixels are composited over white, and single-channel images of
     more than 8 bits (16-bit, 32-bit integer or float) are stretched from their lowest to their highest value.
 
+    One detector may be called from several threads. Backends whose model holds one prompt at a time run their
+    mini-batches in turn.
+
     Where a backend can, query embeddings are cached per text query and per visual reference,
     so prompts sharing queries or references do not recompute them.
 

@@ -201,8 +201,8 @@ def main() -> None:
             triton_protocol=arguments.triton_protocol,
         ),
     )
-    detector: OpenVocabularyDetector = load_detector(settings)
     prompt: Prompt = parse_prompt(arguments.classes)
+    detector: OpenVocabularyDetector = load_detector(settings)
 
     # One mini-batch at a time, as a directory may hold more images than fit in memory or than files can be open.
     for start in range(0, len(image_paths), arguments.batch_size):
