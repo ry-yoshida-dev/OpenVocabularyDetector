@@ -16,8 +16,7 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | [config/](./config/README.md) | YAML presets of every backend, buildable into `DetectorSettings`. |
 | [prompt/](./prompt/README.md) | `Prompt` and its query types. |
 | [results/](./results/README.md) | `DetectionResult` and `Detection`. |
-| [backends/](./backends/README.md) | `DetectorBackend` and its detectors, one sub-package per backend. |
-| [loading/](./loading/README.md) | `CheckpointLoader`, how the checkpoint of a backend becomes its detector. |
+| [backends/](./backends/README.md) | `DetectorBackend` and its detectors, one sub-package per backend, and how their checkpoints are loaded. |
 | [export/](./export/README.md) | Export of OWL-ViT and OWLv2 to ONNX Runtime and Triton. |
 
 ## Examples

@@ -5,9 +5,9 @@ from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, ModelDownloader
 from ultralytics.models.yolo.model import YOLOE, YOLOWorld
 
-from ...loading import CheckpointLoader
 from ...settings import DetectorSettings
 from ..backend import DetectorBackend
+from ..checkpoint_loader import CheckpointLoader
 from .detector import UltralyticsDetector
 from .detectors import YoloEDetector, YoloWorldDetector
 

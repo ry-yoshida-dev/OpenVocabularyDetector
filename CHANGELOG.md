@@ -7,6 +7,15 @@ the API.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the checkpoint loaders are with the backends.
+
+  | Before | After |
+  | ------ | ----- |
+  | `loading.CheckpointLoader` | `backends.checkpoint_loader.CheckpointLoader` |
+  | `loading.TransformersCheckpointLoader` | `backends.transformers_checkpoint_loader.TransformersCheckpointLoader` |
+
 ## [0.2.0] - 2026-12-28
 
 Detections are unchanged, and directories exported before still load. Needs `inference-engine`, `license-kit` and
