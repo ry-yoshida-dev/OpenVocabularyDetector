@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 Detections are unchanged, and directories exported before still load. Needs `inference-engine`, `license-kit` and
 `model-downloader` 0.4.0.
 
