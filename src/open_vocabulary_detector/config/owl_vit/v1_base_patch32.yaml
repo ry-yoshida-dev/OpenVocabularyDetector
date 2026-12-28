@@ -1,7 +1,10 @@
 detector:
   backend: owl_vit
-  weights_path: google/owlvit-base-patch32
-  is_pickle_allowed: false
+  weights:
+    name: owlvit-base-patch32
+    license: null
+    revision: null
+    is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.1
     nms_iou_threshold: 0.3

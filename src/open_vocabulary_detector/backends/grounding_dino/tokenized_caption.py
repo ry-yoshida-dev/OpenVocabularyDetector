@@ -13,10 +13,12 @@ class TokenizedCaption:
 
     Grounding DINO fuses text and image features early, so the text encoder
     still runs per batch; tokenization and the query-to-token mapping are
-    computed only once per prompt (see ``ActiveCaption``).
+    computed only once per caption.
 
     Attributes
     ----------
+    caption : GroundingCaption
+        Caption the tokens were made from.
     input_ids : torch.Tensor
         Token ids, shape (1, T).
     attention_mask : torch.Tensor
@@ -32,6 +34,7 @@ class TokenizedCaption:
         If the mask does not match the token count or a query maps to no token.
     """
 
+    caption: GroundingCaption
     input_ids: torch.Tensor
     attention_mask: torch.Tensor
     token_type_ids: torch.Tensor
@@ -60,14 +63,20 @@ class TokenizedCaption:
         Returns
         -------
         TokenizedCaption
-            Token tensors and query-to-token mask.
+            Token tensors and query-to-token mask, on the device of the encoding.
         """
         offsets: list[list[int]] = encoding["offset_mapping"][0].tolist()
         query_token_mask: torch.Tensor = torch.tensor(
-            [[span.contains(start, end) for start, end in offsets] for span in caption.query_spans],
+            # Special tokens have empty offsets and belong to no query.
+            [
+                [query_start <= start < end <= query_end for start, end in offsets]
+                for query_start, query_end in caption.query_spans
+            ],
             dtype=torch.bool,
+            device=encoding["input_ids"].device,
         )
         return cls(
+            caption=caption,
             input_ids=encoding["input_ids"],
             attention_mask=encoding["attention_mask"],
             token_type_ids=encoding["token_type_ids"],
@@ -85,27 +94,6 @@ class TokenizedCaption:
             Length T of the token sequence.
         """
         return int(self.input_ids.shape[1])
-
-    def to(self, device: torch.device) -> "TokenizedCaption":
-        """
-        Move every tensor to a device.
-
-        Parameters
-        ----------
-        device : torch.device
-            Target device.
-
-        Returns
-        -------
-        TokenizedCaption
-            Caption whose tensors live on ``device``.
-        """
-        return TokenizedCaption(
-            input_ids=self.input_ids.to(device),
-            attention_mask=self.attention_mask.to(device),
-            token_type_ids=self.token_type_ids.to(device),
-            query_token_mask=self.query_token_mask.to(device),
-        )
 
     def query_probabilities(self, logits: torch.Tensor) -> torch.Tensor:
         """

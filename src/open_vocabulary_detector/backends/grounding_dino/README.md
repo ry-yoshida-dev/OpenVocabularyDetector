@@ -8,11 +8,9 @@ Grounding DINO and MM-Grounding-DINO (also LLMDet) through `transformers` (`Dete
 
 | Component | Description |
 | --------- | ----------- |
-| [detector.py](./detector.py) | `GroundingDetector`, the shared base of the family. |
-| [detectors/](./detectors/README.md) | `GroundingDinoDetector` and `MMGroundingDinoDetector`. |
-| [variant.py](./variant.py) | `GroundingDinoVariant`, the architecture of a checkpoint. |
+| [detector.py](./detector.py) | `GroundingDinoDetector`, for both architectures. |
+| [checkpoint_loader.py](./checkpoint_loader.py) | `GroundingDinoCheckpointLoader`, which loads both architectures. |
+| [weights.py](./weights.py) | `GROUNDING_DINO_WEIGHTS`, the pinned checkpoints with their license and training datasets. |
 | [separate_box_heads.py](./separate_box_heads.py) | `MMGroundingDinoWithSeparateBoxHeads`, MM-Grounding-DINO keeping per-layer box heads. |
-| [active_caption.py](./active_caption.py) | `ActiveCaption`, the tokenized caption of the current prompt. |
 | [caption.py](./caption.py) | `GroundingCaption`, the caption joined from text queries. |
 | [tokenized_caption.py](./tokenized_caption.py) | `TokenizedCaption`, a caption's tokens and their mapping to queries. |
-| [character_span.py](./character_span.py) | `CharacterSpan`, a character range in a caption. |

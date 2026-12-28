@@ -1,7 +1,10 @@
 detector:
   backend: grounding_dino
-  weights_path: openmmlab-community/mm_grounding_dino_large_o365v2_oiv6_goldg
-  is_pickle_allowed: false
+  weights:
+    name: mm_grounding_dino_large_o365v2_oiv6_goldg
+    license: null
+    revision: null
+    is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.35
     nms_iou_threshold: null

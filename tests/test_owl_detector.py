@@ -1,11 +1,11 @@
-import dataclasses
-import shutil
 from pathlib import Path
 
 import numpy as np
 import pytest
 import torch
 from geometry import Box2DFormat, Boxes2D
+from inference_engine import Device, RuntimeSettings
+from model_downloader import WeightsSettings
 from PIL import Image
 from transformers import (
     BatchEncoding,
@@ -20,11 +20,10 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
+    DetectorLoader,
     DetectorSettings,
-    Device,
     OpenVocabularyDetector,
     Prompt,
-    RuntimeSettings,
     TextQuery,
     VisualQuery,
     VisualReference,
@@ -44,7 +43,7 @@ TEXT_TOKEN_LIMIT: int = 12
 def owl_settings(weights_path: Path) -> DetectorSettings:
     return DetectorSettings(
         backend=DetectorBackend.OWL_VIT,
-        weights_path=str(weights_path),
+        weights=WeightsSettings(name=str(weights_path)),
         thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=None),
         execution=RuntimeSettings(batch_size=2, device=Device.CPU),
     )
@@ -85,8 +84,8 @@ def transformers_detections(
 @pytest.mark.parametrize("version", VERSIONS)
 def test_text_queries_score_as_the_transformers_detection_model(checkpoint_directory: Path, version: str) -> None:
     weights_path: Path = checkpoint_directory / version
-    results: list[DetectionResult] = (
-        owl_settings(weights_path).build().detect_images(SQUARE_IMAGES, Prompt.from_class_names(CLASS_NAMES))
+    results: list[DetectionResult] = DetectorLoader.load(owl_settings(weights_path)).detect_images(
+        SQUARE_IMAGES, Prompt.from_class_names(CLASS_NAMES)
     )
     for result, (confidences, xyxy) in zip(
         results, transformers_detections(weights_path, version, SQUARE_IMAGES), strict=True
@@ -107,7 +106,7 @@ def reference_of(image: Image.Image, xyxy: list[float]) -> VisualReference:
 
 @pytest.mark.parametrize("version", VERSIONS)
 def test_visual_queries_average_their_references_and_mix_with_text(checkpoint_directory: Path, version: str) -> None:
-    detector: OpenVocabularyDetector = owl_settings(checkpoint_directory / version).build()
+    detector: OpenVocabularyDetector = DetectorLoader.load(owl_settings(checkpoint_directory / version))
     reference: VisualReference = reference_of(SQUARE_IMAGES[1], [0.0, 0.0, 20.0, 20.0])
     single: DetectionResult = detector.detect(SQUARE_IMAGES[0], Prompt({"thing": (VisualQuery((reference,)),)}))
     repeated: DetectionResult = detector.detect(
@@ -122,26 +121,3 @@ def test_visual_queries_average_their_references_and_mix_with_text(checkpoint_di
     )
     np.testing.assert_allclose(by_box(mixed)[0], np.maximum(by_box(text)[0], by_box(single)[0]), atol=1e-6)
     assert by_box(mixed)[1].tolist() == (by_box(single)[0] > by_box(text)[0]).astype(int).tolist()
-
-
-def pickle_only_checkpoint(checkpoint: Path, directory: Path) -> Path:
-    shutil.copytree(checkpoint, directory, ignore=shutil.ignore_patterns("*.safetensors"))
-    torch.save(OwlViTForObjectDetection.from_pretrained(checkpoint).state_dict(), directory / "pytorch_model.bin")
-    return directory
-
-
-def test_pickle_only_checkpoint_is_refused(checkpoint_directory: Path, tmp_path: Path) -> None:
-    settings: DetectorSettings = owl_settings(pickle_only_checkpoint(checkpoint_directory / "owlvit", tmp_path / "bin"))
-    with pytest.raises(OSError, match="safetensors"):
-        settings.build()
-
-
-def test_pickle_only_checkpoint_is_read_when_allowed(checkpoint_directory: Path, tmp_path: Path) -> None:
-    settings: DetectorSettings = owl_settings(pickle_only_checkpoint(checkpoint_directory / "owlvit", tmp_path / "bin"))
-    prompt: Prompt = Prompt.from_class_names(CLASS_NAMES)
-    result: DetectionResult = (
-        dataclasses.replace(settings, is_pickle_allowed=True).build().detect(SQUARE_IMAGES[0], prompt)
-    )
-    expected: DetectionResult = owl_settings(checkpoint_directory / "owlvit").build().detect(SQUARE_IMAGES[0], prompt)
-    np.testing.assert_allclose(result.confidences, expected.confidences)
-    np.testing.assert_allclose(result.xyxy, expected.xyxy)

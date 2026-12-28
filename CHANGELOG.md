@@ -7,46 +7,96 @@ the API.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+Detections are unchanged, and directories exported before still load. Needs `inference-engine`, `license-kit` and
+`model-downloader` 0.4.0.
+
 ### Added
 
-- `OpenVocabularyDetector.detect_images(images, prompt, batch_size=...)`: the most images per forward pass, instead of
-  `settings.execution.batch_size`.
-- `DetectorSettings.checkpoint_loader()`, the `TransformersLoader` of
-  [ModelLoader](https://github.com/ry-yoshida-dev/ModelLoader) that reads the configuration, processor and weights of
-  `weights_path`.
-- `DetectorSettings.is_pickle_allowed`, false by default: whether a checkpoint without a safetensors file is read from
-  its pickle. Every preset writes it, and `owl_vit/v1_base_patch16` and `owl_vit/v1_large_patch14`, whose repositories
-  hold only a pickle, set it.
+- `DETECTOR_PRESETS`: the YAML presets by name, `DETECTOR_PRESETS.load("yoloe/26s")`.
+- The 25 `transformers` checkpoints of the presets are pinned by commit and digest, with their license and training
+  datasets, in `weights.py` of each backend.
+- `OpenVocabularyDetector.license`: license of the weights. `DetectorLoader.load(settings, model_downloader)` and
+  `DetectorExporter.export(..., model_downloader=...)` check a use policy before anything is downloaded.
 
 ### Changed
 
-- **Breaking:** weights are read only from safetensors unless `is_pickle_allowed` is set. For a Hub repository without
-  them, `transformers` takes the conversion Hugging Face's bot has proposed, if it can be reached. The Ultralytics
-  backends load their `.pt` files as before.
-- The Hugging Face Hub is reached with the defaults of `HubSettings` of
-  [HuggingFaceAccount](https://github.com/ry-yoshida-dev/HuggingFaceAccount). `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, the
-  stored login, `HF_ENDPOINT`, `HF_HUB_CACHE` and `HF_HUB_OFFLINE` work as before, but:
-  - `HF_HUB_DISABLE_IMPLICIT_TOKEN` no longer keeps the token from being sent, and tokens of `HF_OIDC_RESOURCE` and
-    Google Colab secrets are no longer used;
-  - a token variable with whitespace inside the token raises `ValueError`;
-  - `~` in the `weights_path` of a local checkpoint is expanded.
-- **Breaking:** `OwlVersion.of_checkpoint`, `GroundingDinoVariant.of_checkpoint` and `OwlDetector.load_modules` take a
-  `TransformersLoader`, such as that of `DetectorSettings.checkpoint_loader()`, instead of the weights path.
-- **Breaking:** how a detector runs is in a section of its own, `execution`, which is the `RuntimeSettings` of
-  [InferenceEngine](https://github.com/ry-yoshida-dev/InferenceEngine) 0.4.0, also importable from the package:
-  `device`, `precision`, `batch_size`, `runtime`, `onnx_runtime`, `triton_url` and `triton_protocol` move there, in YAML
-  files and Hydra overrides too (`detector.device` is `detector.execution.device`). `DetectorSettings(device=...)` is
-  `DetectorSettings(execution=RuntimeSettings(device=...))`. The presets keep their batch sizes; settings that give none
-  run 16 images per forward pass instead of 8.
-- **Breaking:** `DetectorOnnxExporter.export` takes the `OnnxExportSettings` of
-  [InferenceEngine](https://github.com/ry-yoshida-dev/InferenceEngine) 0.3.0, the new name of `GraphExportSettings`,
-  which is also importable from `open_vocabulary_detector` under the new name only. Exports made before still load.
-- **Breaking:** `OwlTowers` built by hand takes a `ModelRuntime`, the new name of `GraphRuntime`.
+- **Breaking:** weights are named as in every model package, by `model_downloader.WeightsSettings`.
+
+  | Before | After |
+  | ------ | ----- |
+  | `DetectorSettings(weights_path="...")` | `DetectorSettings(weights=WeightsSettings(name="..."))` |
+  | preset key `detector.weights_path` | `detector.weights.name`, beside `license`, `revision` and `is_pickle_allowed` |
+  | preset weights `google/owlv2-base-patch16` | `owlv2-base-patch16`; the repository id still finds the same pinned weights |
+  | a checkpoint with pickled weights only | refused unless `weights.is_pickle_allowed` is true |
+
+- **Breaking:** detectors take their loaded parts, and a loader builds them.
+
+  | Before | After |
+  | ------ | ----- |
+  | `OwlDetector(settings)`, and those of the other backends | `DetectorLoader.load(settings)` |
+  | `backends.checkpoint_config.CheckpointConfig` | `loading.TransformersCheckpointLoader` |
+  | `detector.batch_size`, `detector.thresholds` | `detector.settings.execution.batch_size`, `detector.settings.thresholds` |
+
+- **Breaking:** `open_vocabulary_detector.result` is `open_vocabulary_detector.results`.
+- **Breaking:** settings are plain values, loaded by `DetectorLoader`, and how the model runs is a section of its own.
+
+  | Before | After |
+  | ------ | ----- |
+  | `settings.build()` | `DetectorLoader.load(settings)` |
+  | `DetectorSettings(device=..., precision=..., runtime=..., batch_size=...)`, and `onnx_runtime`, `triton_url`, `triton_protocol` | `DetectorSettings(execution=RuntimeSettings(device=..., ...))` |
+  | preset keys `detector.device`, `detector.batch_size`, ... | `detector.execution.device`, `detector.execution.batch_size`, ... |
+  | default `batch_size` of 8 | 16, that of `RuntimeSettings`; every preset keeps its own |
+  | `from open_vocabulary_detector import Device, Precision, RuntimeKind, ...` | `from inference_engine import ...` |
+  | `from open_vocabulary_detector import ImageSize`, also from its `result` | `from image_tools import ImageSize` |
+  | `options.DetectorBackend`, `options.DetectionThresholds` | `backends.DetectorBackend`, `settings.DetectionThresholds`, both also importable from `open_vocabulary_detector` |
+
+- **Breaking:** OWL-ViT and OWLv2 are exported by the steps of `inference_engine`.
+
+  | Before | After |
+  | ------ | ----- |
+  | `DetectorOnnxExporter` | `DetectorExporter` |
+  | `from open_vocabulary_detector.backends.owl_vit.export import ...` | `from open_vocabulary_detector.export import ...` |
+  | `GraphExportSettings` | `inference_engine.OnnxExportSettings` |
+  | `DetectorOnnxExporter.IMAGE_ENCODER_ROLE`, `.TEXT_ENCODER_ROLE` | `DetectorExportManifest.IMAGE_ENCODER`, `.TEXT_ENCODER` |
+
+- **Breaking:** one detector class loads every architecture of its backend, chosen by the `model_type` of the checkpoint.
+
+  | Before | After |
+  | ------ | ----- |
+  | `GroundingDetector`, `MMGroundingDinoDetector`, `GroundingDinoVariant` | `GroundingDinoDetector` |
+  | `OwlViTDetector`, `Owlv2Detector`, `OwlVersion` | `OwlDetector` |
+  | `ImageFitting.STRETCH`, `ImageFitting.PAD_TO_SQUARE` | `InputBoxMapper(is_padded_to_square=False)`, `InputBoxMapper(is_padded_to_square=True)` |
+
+- Settings with runtime `onnx` or `triton` and a backend other than `owl_vit` are refused as such by a `ValueError`;
+  before, the export directory was looked for first.
+
+- **Breaking:** classes are named after what they do; what they compute is unchanged.
+
+  | Before | After |
+  | ------ | ----- |
+  | `cache.QueryEmbeddingStore`, `cache.store` | `cache.QueryEmbedder`, `cache.query_embedder` |
+  | `backends.florence2.TaskText`, `backends.florence2.task_text` | `backends.florence2.TaskTextWriter`, `backends.florence2.task_text_writer` |
+  | `backends.owl_vit.ImageFitting`, `backends.owl_vit.image_fitting` | `backends.owl_vit.InputBoxMapper`, `backends.owl_vit.input_box_mapper` |
+  | `runtime` of the PyTorch detectors, a `TorchRuntime` | `placement`, a `TorchDevicePlacement` |
+
+- **Breaking:** `ImageSize` comes from `image-tools`, into which `image-size` was merged. Import it from `image_tools`.
 
 ### Removed
 
-- **Breaking:** `open_vocabulary_detector.backends.checkpoint_config.CheckpointConfig`; use
-  `DetectorSettings.checkpoint_loader().load_model_type()`.
+- **Breaking:** internal types that repeated or only wrapped others.
+
+  | Before | After |
+  | ------ | ----- |
+  | `result.RawDetections`, `backends.query_prediction.QueryPrediction` | query probabilities and boxes given to `OpenVocabularyDetector._postprocess` |
+  | `backends.grounding_dino.ActiveCaption` | `TokenizedCaption.caption` |
+  | `backends.grounding_dino.CharacterSpan` | `(start, end)` in `GroundingCaption.query_spans` |
+  | `TokenizedCaption.to(device)` | `TokenizedCaption.from_encoding(caption, encoding.to(device))` |
+  | `backends.omdet_turbo.PromptEncoding` | nothing; `OmDetTurboDetector` keeps the tokens of its current prompt |
+  | `backends.owl_vit.OwlTowers` | `processor`, `image_encoder`, `text_encoder` and `text_token_limit` of `OwlDetector` |
+  | `backends.owl_vit.OwlTowerModules`, `OwlDetector.load_modules` | `OwlCheckpointLoader.load_parts(location)`, then `OwlImageEncoder(model)` and `OwlTextEncoder(model)` |
+  | `OwlTextEncoder(backbone)` | `OwlTextEncoder(model)` |
 
 ## [0.1.0] - 2026-12-27
 

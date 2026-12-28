@@ -1,20 +1,27 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
-from typing import ClassVar
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, ClassVar
 
-from array_type import BoolArray
-from image_size import ImageSize
+import numpy as np
+from array_type import BoolArray, Float64Array, Int64Array
+from image_tools import ImageSize
+from license_kit import LicenseExpression
 from PIL import Image
 
-from .options import DetectionThresholds, DetectorBackend
+from .backends import DetectorBackend
 from .prompt import Prompt, PromptKind
-from .result import DetectionResult, RawDetections
+from .results import DetectionResult
 from .settings import DetectorSettings
 
+if TYPE_CHECKING:
+    import torch
 
+
+@dataclass(eq=False)
 class OpenVocabularyDetector(ABC):
     """
-    Common base of every open-vocabulary detector, independent of the inference runtime.
+    Common base of every open-vocabulary detector, independent of the inference runtime; ``DetectorLoader`` creates it.
 
     Subclasses declare the ``BACKEND`` they implement, which defines the query kinds they accept;
     a prompt using another kind is rejected before any computation. The base owns the settings,
@@ -35,26 +42,24 @@ class OpenVocabularyDetector(ABC):
     Attributes
     ----------
     settings : DetectorSettings
-        Backend, weights, batching, device and thresholds.
+        Backend, weights, thresholds and execution.
+    license : LicenseExpression
+        License of the weights, with the terms of their training datasets where these are declared.
+
+    Raises
+    ------
+    ValueError
+        If the settings are for another backend.
     """
 
     BACKEND: ClassVar[DetectorBackend]
 
-    def __init__(self, settings: DetectorSettings) -> None:
-        """
-        Parameters
-        ----------
-        settings : DetectorSettings
-            Backend, weights, batching, device and thresholds.
+    settings: DetectorSettings
+    license: LicenseExpression
 
-        Raises
-        ------
-        ValueError
-            If the settings are for another backend.
-        """
-        if settings.backend is not self.BACKEND:
-            raise ValueError(f"{type(self).__name__} needs {self.BACKEND} settings. got {settings.backend}")
-        self.settings: DetectorSettings = settings
+    def __post_init__(self) -> None:
+        if self.settings.backend is not self.BACKEND:
+            raise ValueError(f"{type(self).__name__} needs {self.BACKEND} settings. got {self.settings.backend}")
 
     @property
     def supported_prompt_kinds(self) -> frozenset[PromptKind]:
@@ -68,34 +73,10 @@ class OpenVocabularyDetector(ABC):
         """
         return self.BACKEND.supported_prompt_kinds
 
-    @property
-    def batch_size(self) -> int:
-        """
-        Number of images processed per forward pass.
-
-        Returns
-        -------
-        int
-            Mini-batch size used by ``detect_images``.
-        """
-        return self.settings.execution.batch_size
-
-    @property
-    def thresholds(self) -> DetectionThresholds:
-        """
-        Post-processing thresholds in use.
-
-        Returns
-        -------
-        DetectionThresholds
-            Configured thresholds.
-        """
-        return self.settings.thresholds
-
     @abstractmethod
     def _detect_mini_batch(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         """
-        Run one forward pass over at most ``batch_size`` RGB images.
+        Run one forward pass over at most ``settings.execution.batch_size`` RGB images.
 
         Parameters
         ----------
@@ -128,9 +109,7 @@ class OpenVocabularyDetector(ABC):
         """
         return self.detect_images([image], prompt)[0]
 
-    def detect_images(
-        self, images: Sequence[Image.Image], prompt: Prompt, *, batch_size: int | None = None
-    ) -> list[DetectionResult]:
+    def detect_images(self, images: Sequence[Image.Image], prompt: Prompt) -> list[DetectionResult]:
         """
         Detect the prompt classes in many images, processed in mini-batches.
 
@@ -140,13 +119,11 @@ class OpenVocabularyDetector(ABC):
             Input images of arbitrary size and mode.
         prompt : Prompt
             Classes to detect.
-        batch_size : int | None
-            Most images per forward pass; None for ``settings.execution.batch_size``.
 
         Raises
         ------
         ValueError
-            If ``images`` is empty, ``batch_size`` is not positive, or the prompt uses an unsupported query kind.
+            If ``images`` is empty or the prompt uses an unsupported query kind.
 
         Returns
         -------
@@ -155,16 +132,14 @@ class OpenVocabularyDetector(ABC):
         """
         if not images:
             raise ValueError("images must contain at least one image.")
-        if batch_size is not None and batch_size <= 0:
-            raise ValueError(f"batch_size must be positive. got {batch_size}")
         prompt.check_kinds(self.supported_prompt_kinds, type(self).__name__)
         results: list[DetectionResult] = []
-        for mini_batch in self._mini_batches(images, self.batch_size if batch_size is None else batch_size):
+        for mini_batch in self._mini_batches(images):
             results.extend(self._detect_mini_batch([self._to_rgb(image) for image in mini_batch], prompt))
         return results
 
-    @staticmethod
-    def _mini_batches(images: Sequence[Image.Image], batch_size: int) -> Iterator[Sequence[Image.Image]]:
+    def _mini_batches(self, images: Sequence[Image.Image]) -> Iterator[Sequence[Image.Image]]:
+        batch_size: int = self.settings.execution.batch_size
         for start in range(0, len(images), batch_size):
             yield images[start : start + batch_size]
 
@@ -177,17 +152,20 @@ class OpenVocabularyDetector(ABC):
 
     def _postprocess(
         self,
-        raw_detections: RawDetections,
+        query_probabilities: "torch.Tensor",
+        normalized_cxcywh: "torch.Tensor",
         prompt: Prompt,
         image_sizes: Sequence[ImageSize],
     ) -> list[DetectionResult]:
         """
-        Apply the confidence threshold, then merge queries into classes, to raw model output.
+        Give every predicted box its most probable query, then apply the thresholds.
 
         Parameters
         ----------
-        raw_detections : RawDetections
-            Per-box boxes, confidences and query ids of a mini-batch.
+        query_probabilities : torch.Tensor
+            Probability of every prompt query for every predicted box, shape (B, N, Q).
+        normalized_cxcywh : torch.Tensor
+            Predicted boxes as (cx, cy, w, h) relative to the image size, shape (B, N, 4).
         prompt : Prompt
             Prompt whose queries the model scored.
         image_sizes : Sequence[ImageSize]
@@ -196,28 +174,37 @@ class OpenVocabularyDetector(ABC):
         Raises
         ------
         ValueError
-            If the number of image sizes differs from the batch size.
+            If the shapes do not agree with each other or with the number of image sizes.
 
         Returns
         -------
         list[DetectionResult]
             One result per image, ordered by descending confidence.
         """
-        if len(image_sizes) != len(raw_detections):
-            raise ValueError(f"expected {len(raw_detections)} image sizes. got {len(image_sizes)}")
-        confidence_threshold: float = self.thresholds.confidence_threshold
-        results: list[DetectionResult] = []
-        for index, image_size in enumerate(image_sizes):
-            is_kept: BoolArray = raw_detections.confidences[index] >= confidence_threshold
-            result: DetectionResult = DetectionResult.from_normalized_cxcywh(
-                normalized_cxcywh=raw_detections.normalized_cxcywh[index][is_kept],
-                confidences=raw_detections.confidences[index][is_kept],
-                query_ids=raw_detections.query_ids[index][is_kept],
-                prompt=prompt,
-                image_size=image_size,
+        if query_probabilities.ndim != 3 or normalized_cxcywh.shape != (*query_probabilities.shape[:2], 4):
+            raise ValueError(
+                "query_probabilities and normalized_cxcywh must have shapes (B, N, Q) and (B, N, 4). "
+                + f"got {tuple(query_probabilities.shape)} and {tuple(normalized_cxcywh.shape)}"
             )
-            results.append(self._suppress_and_sort(result))
-        return results
+        if len(image_sizes) != query_probabilities.shape[0]:
+            raise ValueError(f"expected {query_probabilities.shape[0]} image sizes. got {len(image_sizes)}")
+        best_probabilities, best_query_ids = query_probabilities.float().max(dim=-1)
+        confidences: Float64Array = best_probabilities.cpu().numpy().astype(np.float64)
+        query_ids: Int64Array = best_query_ids.cpu().numpy().astype(np.int64)
+        boxes: Float64Array = normalized_cxcywh.float().cpu().numpy().astype(np.float64)
+        is_kept: BoolArray = confidences >= self.settings.thresholds.confidence_threshold
+        return [
+            self._suppress_and_sort(
+                DetectionResult.from_normalized_cxcywh(
+                    normalized_cxcywh=boxes[index][is_kept[index]],
+                    confidences=confidences[index][is_kept[index]],
+                    query_ids=query_ids[index][is_kept[index]],
+                    prompt=prompt,
+                    image_size=image_size,
+                )
+            )
+            for index, image_size in enumerate(image_sizes)
+        ]
 
     def _suppress_and_sort(self, result: DetectionResult) -> DetectionResult:
         """
@@ -236,7 +223,7 @@ class OpenVocabularyDetector(ABC):
         DetectionResult
             Detections ordered by descending confidence.
         """
-        nms_iou_threshold: float | None = self.thresholds.nms_iou_threshold
+        nms_iou_threshold: float | None = self.settings.thresholds.nms_iou_threshold
         if nms_iou_threshold is None:
             return result.sort_by_confidence()
         return result.non_maximum_suppression(nms_iou_threshold)

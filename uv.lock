@@ -14,23 +14,27 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer = "2026-12-21T00:16:06.534263Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
-handedness-rotation = false
 array-utility = false
-dataclass-initializer = false
-inference-engine = false
+dictconfig-handler = false
 image-container = false
 model-loader = false
+file-downloader = false
 geometry = false
-image-size = false
-units = false
 hugging-face-account = false
 array-type = false
-cartesian-axis-3d = false
+image-tools = false
+dataclass-initializer = false
+handedness-rotation = false
 rotation = false
+inference-engine = false
+model-downloader = false
+units = false
+cartesian-axis-3d = false
+license-kit = false
 
 [[package]]
 name = "aiohappyeyeballs"
@@ -428,7 +432,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy' and sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -704,7 +708,7 @@ name = "cuda-bindings"
 version = "13.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder" },
+    { name = "cuda-pathfinder", marker = "python_full_version < '3.15' and sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b9/a6/13d14600381bdbfe55dfc35564e4bf4a208f169ee9f6cbeb356564268aff/cuda_bindings-13.5.0-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:40eadfad6ae1554f8c1aa456620a85a49a275fc902f2c6dd93ee8c488b2c5e9f", size = 7354398, upload-time = "2026-11-05T12:06:03.542Z" },
@@ -739,40 +743,40 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cusolver", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 
 [[package]]
@@ -794,6 +798,33 @@ dependencies = [
 sdist = { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0.tar.gz", hash = "sha256:e471548483a072163c7c70720b8d772d0e9f2d0b645a64b6333183fc1ac8ccb8" }
 wheels = [
     { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0-py3-none-any.whl", hash = "sha256:d241c87261b79e8d8381783d80c3af28aee506b7b3444673f8908ec7ce5fa90e" },
+]
+
+[[package]]
+name = "dictconfig-handler"
+version = "0.3.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "dataclass-initializer" },
+    { name = "omegaconf" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0.tar.gz", hash = "sha256:018ffc64389a24227628cfa4d2f024547a29c8c2883cf9ee1a9555c9cf748455" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0-py3-none-any.whl", hash = "sha256:4cc0211afc3d991b37820dc59b4f5b8b8fa91cedebe3dd36312e158c0d2c478d" },
+]
+
+[[package]]
+name = "file-downloader"
+version = "0.3.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "filelock" },
+    { name = "hugging-face-account" },
+    { name = "huggingface-hub" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/FileDownloader/releases/download/v0.3.0/file_downloader-0.3.0.tar.gz", hash = "sha256:2971b60d2f752e4500163f013da6827a17e491a37c076c3866e03e06d470849b" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/FileDownloader/releases/download/v0.3.0/file_downloader-0.3.0-py3-none-any.whl", hash = "sha256:fc49c7da27edb74a11a83c6a3c47ea4c3e123686c016541610f557b39c4ec061" },
 ]
 
 [[package]]
@@ -988,7 +1019,7 @@ wheels = [
 
 [[package]]
 name = "geometry"
-version = "0.3.1"
+version = "0.4.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -1000,9 +1031,9 @@ dependencies = [
     { name = "shapely" },
     { name = "units" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/Geometry/releases/download/v0.3.1/geometry-0.3.1.tar.gz", hash = "sha256:8ddb743fa1c02826a6c765332ca1c5f20107282ee09c59f49b0ad210934ef222" }
+sdist = { url = "https://github.com/ry-yoshida-dev/Geometry/releases/download/v0.4.0/geometry-0.4.0.tar.gz", hash = "sha256:1d88440b66f1fb7f9f99413a33ed48c051f2534d5756f518c9d38b9ced093773" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/Geometry/releases/download/v0.3.1/geometry-0.3.1-py3-none-any.whl", hash = "sha256:ca96d3a9f6e41696dc3370a69b2335b3d6f04ced75a47fe93edbb1e302408939" },
+    { url = "https://github.com/ry-yoshida-dev/Geometry/releases/download/v0.4.0/geometry-0.4.0-py3-none-any.whl", hash = "sha256:4cb8d21dbf4692b21c28c0d00c2dbef968786a0baf1c1c89622087739d7d178e" },
 ]
 
 [[package]]
@@ -1367,7 +1398,7 @@ wheels = [
 
 [[package]]
 name = "image-container"
-version = "0.4.0"
+version = "0.5.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "numpy" },
@@ -1376,26 +1407,31 @@ dependencies = [
     { name = "pillow-heif" },
     { name = "torch" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ImageContainer/releases/download/v0.4.0/image_container-0.4.0.tar.gz", hash = "sha256:3fc2d3b867b98c435fdb62a85ac962d846d29fe63c50d94933f56a1324b7c1f8" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ImageContainer/releases/download/v0.5.0/image_container-0.5.0.tar.gz", hash = "sha256:58520759c98c8cad6459b347709e04777b3e265972ad9985879d2e680c898f59" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ImageContainer/releases/download/v0.4.0/image_container-0.4.0-py3-none-any.whl", hash = "sha256:4d3530f2b9780a1fc2331795659422b42d5a4f1739ffddf19cc5317a26f09188" },
+    { url = "https://github.com/ry-yoshida-dev/ImageContainer/releases/download/v0.5.0/image_container-0.5.0-py3-none-any.whl", hash = "sha256:2feb327c9af86520fde844044fe6c8043506e98d086d949f4aeaa5fd7c2bd09b" },
 ]
 
 [[package]]
-name = "image-size"
-version = "0.1.0"
+name = "image-tools"
+version = "0.1.1"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
+    { name = "array-type" },
+    { name = "image-container" },
+    { name = "numpy" },
+    { name = "opencv-contrib-python" },
     { name = "pillow" },
+    { name = "torch" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ImageSize/releases/download/v0.1.0/image_size-0.1.0.tar.gz", hash = "sha256:23bd14ae753c2b9d2587a6cfab71bc3dec12833dd81980d4cad93419d9a801ef" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ImageTools/releases/download/v0.1.1/image_tools-0.1.1.tar.gz", hash = "sha256:7e07099585d406382dd7dcd5e2aa5df201f6e20fffb9b75bb9142af2e7d704fd" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ImageSize/releases/download/v0.1.0/image_size-0.1.0-py3-none-any.whl", hash = "sha256:4797f213bdcc367767387c7e9027505481d993f37a2a3b747472bd2ba9d602fc" },
+    { url = "https://github.com/ry-yoshida-dev/ImageTools/releases/download/v0.1.1/image_tools-0.1.1-py3-none-any.whl", hash = "sha256:205963e85c16f200c0b5da8f042b653a88ace76e23aa14a10d641419bc73ddf0" },
 ]
 
 [[package]]
 name = "inference-engine"
-version = "0.4.0"
+version = "0.5.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-utility" },
@@ -1403,9 +1439,9 @@ dependencies = [
     { name = "numpy" },
     { name = "torch" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.4.0/inference_engine-0.4.0.tar.gz", hash = "sha256:f083fca412fa739a417ecb5d3db2617d1ca3761b7cd1fdd84533c3924b9b8058" }
+sdist = { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.5.0/inference_engine-0.5.0.tar.gz", hash = "sha256:ea7d4d4764bce2cf791183ad060049fce20873bdb922d72f049d31a63e849bd4" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.4.0/inference_engine-0.4.0-py3-none-any.whl", hash = "sha256:f757553ddc0928664153b5fbf55a9dc89482125750938462ab98ef74bfd5bcab" },
+    { url = "https://github.com/ry-yoshida-dev/InferenceEngine/releases/download/v0.5.0/inference_engine-0.5.0-py3-none-any.whl", hash = "sha256:4e310c729dc930ddd76eb0ca93787b386aa4b5fdf26a4e9abbb70bba719b2957" },
 ]
 
 [package.optional-dependencies]
@@ -1716,6 +1752,15 @@ wheels = [
 ]
 
 [[package]]
+name = "license-kit"
+version = "0.5.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+sdist = { url = "https://github.com/ry-yoshida-dev/License/releases/download/v0.5.0/license_kit-0.5.0.tar.gz", hash = "sha256:9fd43e0b5f2251faef5259cc7a7b4e8571a48de23573bf9aad80efe2b34fc5c9" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/License/releases/download/v0.5.0/license_kit-0.5.0-py3-none-any.whl", hash = "sha256:1335bf504c130298aaab1f4bdeb87039af2b3c42e165b8b415698d79455f8dda" },
+]
+
+[[package]]
 name = "markdown-it-py"
 version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1944,6 +1989,21 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/79/2b/a826ba18d2179a56e144aef69e57fb2ab7c464ef0b2111940ee8a3a223a2/ml_dtypes-0.5.4-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0d2ffd05a2575b1519dc928c0b93c06339eb67173ff53acb00724502cda231cf", size = 5366332, upload-time = "2025-11-17T22:32:21.193Z" },
     { url = "https://files.pythonhosted.org/packages/84/44/f4d18446eacb20ea11e82f133ea8f86e2bf2891785b67d9da8d0ab0ef525/ml_dtypes-0.5.4-cp314-cp314t-win_amd64.whl", hash = "sha256:4381fe2f2452a2d7589689693d3162e876b3ddb0a832cde7a414f8e1adf7eab1", size = 236612, upload-time = "2025-11-17T22:32:22.579Z" },
     { url = "https://files.pythonhosted.org/packages/ad/3f/3d42e9a78fe5edf792a83c074b13b9b770092a4fbf3462872f4303135f09/ml_dtypes-0.5.4-cp314-cp314t-win_arm64.whl", hash = "sha256:11942cbf2cf92157db91e5022633c0d9474d4dfd813a909383bd23ce828a4b7d", size = 168825, upload-time = "2025-11-17T22:32:23.766Z" },
+]
+
+[[package]]
+name = "model-downloader"
+version = "0.5.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "file-downloader" },
+    { name = "hugging-face-account" },
+    { name = "huggingface-hub" },
+    { name = "license-kit" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/ModelDownloader/releases/download/v0.5.0/model_downloader-0.5.0.tar.gz", hash = "sha256:bd43f08b5ecd716580beb66660df9e4667bd25475894613bdaa531e65d1854f8" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/ModelDownloader/releases/download/v0.5.0/model_downloader-0.5.0-py3-none-any.whl", hash = "sha256:920b038d2725a223a4b5379419efb6c953fab7bcbad2ed29dcd570fb32b08bdc" },
 ]
 
 [[package]]
@@ -2278,7 +2338,7 @@ name = "nvidia-cublas"
 version = "13.4.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cuda-nvrtc", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d0/a0/5cd9d4b08a8320f7ca150ee0d66c97e98092922e338336cb4b62da7500c3/nvidia_cublas-13.4.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:4eb1472bf92b741e7cf24da7978dde251b58ddec2092d9f6a04f3623eb4e9a15", size = 513048232, upload-time = "2026-07-16T09:45:07.751Z" },
@@ -2326,7 +2386,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.26.0.51"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
+    { name = "nvidia-cublas", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c5/1c/01e1dd3dec6ffe0baaff7e722b8946d867353d05a01301f128f1730fde0b/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8e5b4f5eccff721416f70ecf4353172fc4d5cdd8ca869fe6f983a4a5b0147b20", size = 595329497, upload-time = "2026-09-10T16:45:39.945Z" },
@@ -2338,7 +2398,7 @@ name = "nvidia-cufft"
 version = "12.2.0.57"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/8d/f650e6d527f9d22b5ded906c000eaebb037721c06d4ecd906df62f300979/nvidia_cufft-12.2.0.57-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1ed438568ae1088ba2c25789d10205d4104b8b140b7bd942e39a787947a0fb74", size = 218244742, upload-time = "2026-07-16T09:47:08.76Z" },
@@ -2359,9 +2419,9 @@ name = "nvidia-cusolver"
 version = "12.2.0.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cublas", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
+    { name = "nvidia-cusparse", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/df/9e6b603f1d64040ce3e076e9bce1b78e2d588d0aabc9783f351cecd861ab/nvidia_cusolver-12.2.0.11-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8be097fca28de6be0990ab216ee9b804dd51077e1d1d83acf6c9850650bdc64d", size = 250383075, upload-time = "2026-07-16T09:50:16.355Z" },
@@ -2373,7 +2433,7 @@ name = "nvidia-cusparse"
 version = "12.7.10.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/35/abbd278fb6d039fcfb5175efa10a21007a11878bec59920d84854b47d766/nvidia_cusparse-12.7.10.12-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:597eff2cd83e3ab1d1e3a0dce9c9c879d77cf64ec2659bfdb5af6a5d02e7aaa9", size = 169043093, upload-time = "2026-07-16T09:51:37.058Z" },
@@ -2421,7 +2481,7 @@ name = "nvidia-nvshmem-cu13"
 version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-cccl" },
+    { name = "nvidia-cuda-cccl", marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/11/1767ef120299972822a43aceffbc81ac813aad2089d817e36e4e12aa4c9c/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:0e748308b9e0a8a8d81859353f3e6c98fbe85a85f652a915a2ba60149a0bd124", size = 135174619, upload-time = "2026-07-17T19:24:15.404Z" },
@@ -2543,15 +2603,17 @@ wheels = [
 
 [[package]]
 name = "open-vocabulary-detector"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
+    { name = "dictconfig-handler" },
     { name = "geometry" },
-    { name = "hugging-face-account" },
     { name = "image-container" },
-    { name = "image-size" },
+    { name = "image-tools" },
     { name = "inference-engine" },
+    { name = "license-kit" },
+    { name = "model-downloader" },
     { name = "model-loader", extra = ["transformers"] },
     { name = "numpy" },
     { name = "pillow" },
@@ -2565,10 +2627,9 @@ dev = [
     { name = "basedpyright" },
     { name = "inference-engine", extra = ["onnx", "triton"] },
     { name = "mypy" },
+    { name = "omegaconf" },
     { name = "pytest" },
-    { name = "pyyaml" },
     { name = "ruff" },
-    { name = "types-pyyaml" },
 ]
 omdet-turbo = [
     { name = "timm" },
@@ -2589,26 +2650,27 @@ requires-dist = [
     { name = "array-type", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "basedpyright", marker = "extra == 'dev'" },
     { name = "clip", marker = "extra == 'ultralytics'", git = "https://github.com/ultralytics/CLIP.git" },
+    { name = "dictconfig-handler", specifier = ">=0.3.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "geometry", specifier = ">=0.3.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "hugging-face-account", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "image-container", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "image-size", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "image-container", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "image-tools", specifier = ">=0.1.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "inference-engine", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "inference-engine", extras = ["onnx"], marker = "extra == 'onnx'", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "inference-engine", extras = ["triton"], marker = "extra == 'triton'", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "license-kit", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "model-downloader", specifier = ">=0.5.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "model-loader", extras = ["transformers"], specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "numpy" },
+    { name = "omegaconf", marker = "extra == 'dev'" },
     { name = "open-vocabulary-detector", extras = ["onnx", "triton"], marker = "extra == 'dev'" },
     { name = "pillow" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "pyyaml", marker = "extra == 'dev'" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "timm", marker = "extra == 'omdet-turbo'" },
     { name = "torch" },
     { name = "torchvision" },
-    { name = "transformers", specifier = ">=5.0" },
-    { name = "types-pyyaml", marker = "extra == 'dev'" },
+    { name = "transformers", specifier = ">=5.9,<6" },
     { name = "ultralytics", marker = "extra == 'ultralytics'", specifier = ">=8.4.80" },
 ]
 provides-extras = ["ultralytics", "omdet-turbo", "onnx", "triton", "dev"]
@@ -3912,15 +3974,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f4/8f/4583099c74623e04610d9df01ff58a9217935e88fdbd4b14167ebe99c134/typer-0.29.3.tar.gz", hash = "sha256:8189a53bb9684dc551e0b61e71904b323214884f2eb14bfe71aa859ae980d10a", size = 205982, upload-time = "2026-11-26T08:20:50.693Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d9/43/a3e7ce867dc4fa852f4223ada99d29bc9ba5faf32496b63ec587cd10a0d7/typer-0.29.3-py3-none-any.whl", hash = "sha256:1fd37275046faecc86caa2e0e313978c10db71533fc0fe1a48f4e03a60efc23c", size = 121082, upload-time = "2026-11-26T08:20:49.527Z" },
-]
-
-[[package]]
-name = "types-pyyaml"
-version = "6.0.12.20261122"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3d/fe/e4d32b089d06f3b5d2f3f1909b1cb450ce2e18ea6e2c1863d2b29ad0090e/types_pyyaml-6.0.12.20261122.tar.gz", hash = "sha256:7fa577c893a1db255cbb02320884ffcb97b7a219fe515bec6c5f15d5d3af41ed", size = 19093, upload-time = "2026-11-22T08:57:28.481Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/71/8dc5553ca25c3a4799ce789f8300d2c3933d427585222c431c77450ed60d/types_pyyaml-6.0.12.20261122-py3-none-any.whl", hash = "sha256:689fbbe883b60471166dede9dba6ac0dbdbcf0ea98062d7ec195430f5bbdb009", size = 21356, upload-time = "2026-11-22T08:57:27.509Z" },
 ]
 
 [[package]]

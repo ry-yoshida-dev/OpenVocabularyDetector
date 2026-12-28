@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 from geometry import Box2DFormat
+from image_tools import ImageSize
 
-from open_vocabulary_detector import DetectionResult, ImageSize, Prompt, TextQuery
+from open_vocabulary_detector import DetectionResult, Prompt, TextQuery
 
 PROMPT: Prompt = Prompt.from_class_names(("cat", "dog"))
 IMAGE_SIZE: ImageSize = ImageSize(width=100, height=50)

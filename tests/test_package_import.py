@@ -5,14 +5,14 @@ LAZY_MODULES: tuple[str, ...] = (
     "torch",
     "cv2",
     "transformers",
-    "model_loader",
-    "hugging_face_account",
     "ultralytics",
     "timm",
     "open_vocabulary_detector.backends.grounding_dino",
     "open_vocabulary_detector.backends.owl_vit",
     "open_vocabulary_detector.backends.omdet_turbo",
     "open_vocabulary_detector.backends.florence2",
+    "open_vocabulary_detector.export",
+    "open_vocabulary_detector.loading",
 )
 
 

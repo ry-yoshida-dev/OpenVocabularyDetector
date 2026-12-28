@@ -1,7 +1,10 @@
 detector:
   backend: yolo_world
-  weights_path: yolov8x-worldv2.pt
-  is_pickle_allowed: false
+  weights:
+    name: yolov8x-worldv2.pt
+    license: null
+    revision: null
+    is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

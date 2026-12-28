@@ -13,7 +13,7 @@
 | `yolo_world` | YOLO-World | Ultralytics (optional, AGPL-3.0) | yes | - | `s`, `m`, `l`, `x` |
 | `yoloe` | YOLOE | Ultralytics (optional, AGPL-3.0) | yes | yes | `26n` ... `26x`, `11s` ... `11l`, `v8s` ... `v8l` |
 
-OWL-ViT and OWLv2 also run on ONNX Runtime or a Triton Inference Server after `DetectorOnnxExporter` has exported them, with the same detector code and results. Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
+OWL-ViT and OWLv2 also run on ONNX Runtime or a Triton Inference Server after `DetectorExporter` has exported them, with the same detector code and results. Backends with visual queries accept both kinds mixed in one prompt, even within one class. Florence-2 is generative and gives no scores: every box has confidence `1.0`, and inference time grows with the number of queries.
 
 ## Installation
 
@@ -32,22 +32,33 @@ pip install "open-vocabulary-detector[onnx,triton]" --extra-index-url https://ry
 
 ## Usage
 
-Build settings from a preset with [DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler), which is not a dependency of this package (`pip install dictconfig-handler --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/`), then run any model with the same code:
+Load a preset, then run any model with the same code; `DETECTOR_PRESETS.load_file(path)` reads an edited copy:
 
 ```python
-from dictconfig_handler import DictConfigHandler
-from omegaconf import OmegaConf
+from open_vocabulary_detector import DETECTOR_PRESETS, DetectorLoader, Prompt
 
-from open_vocabulary_detector import DetectorSettings, Prompt
-
-preset_path = "src/open_vocabulary_detector/config/yoloe/26s.yaml"
-settings = DictConfigHandler(cfg=OmegaConf.load(preset_path)).build_dataclass(DetectorSettings, key="detector")
-detector = settings.build()
+settings = DETECTOR_PRESETS.load("owl_vit/v2_base_patch16_ensemble")
+detector = DetectorLoader.load(settings)
 
 results = detector.detect_images(images, Prompt.from_class_names(("person", "bus", "traffic light")))
 for detection in results[0].filter_by_confidence(0.5):
     print(detection.class_name, detection.confidence, detection.box.value)
 ```
+
+`settings.weights` names a checkpoint the package pins by commit, digest and license, or any other one with the license you state. `detector.license` is that license, and a `ModelDownloader` with a use policy refuses weights whose terms do not permit your use before downloading them:
+
+```python
+import dataclasses
+
+from license_kit import IntendedUse, License, UsePolicy
+from model_downloader import ModelDownloader, WeightsSettings
+
+own_weights = WeightsSettings(name="path/to/finetuned_owlv2", license=License.APACHE_2_0)
+settings = dataclasses.replace(settings, weights=own_weights)
+detector = DetectorLoader.load(settings, ModelDownloader(use_policy=UsePolicy(intended_use=IntendedUse(...))))
+```
+
+YOLO-World and YOLOE files are pickles of whole model objects, which Ultralytics downloads and unpickles itself; only their license is checked.
 
 Give a class several phrases; `detection.matched_query` tells which one matched, and `nms_iou_threshold` merges boxes found by different queries of one class:
 
@@ -73,35 +84,36 @@ Export OWL-ViT or OWLv2 to ONNX once, then run it with ONNX Runtime; text and vi
 import dataclasses
 from pathlib import Path
 
-from open_vocabulary_detector import OnnxAccelerator, OnnxRuntimeOptions, RuntimeKind, TensorRTOptions
-from open_vocabulary_detector.backends.owl_vit.export import DetectorOnnxExporter
+from inference_engine import OnnxAccelerator, OnnxRuntimeOptions, RuntimeKind, RuntimeSettings, TensorRTOptions
+from model_downloader import WeightsSettings
+from open_vocabulary_detector.export import DetectorExporter
 
-DetectorOnnxExporter().export(settings, Path("exports/owlv2"))
-detector = dataclasses.replace(
-    settings, weights_path="exports/owlv2", execution=dataclasses.replace(settings.execution, runtime=RuntimeKind.ONNX)
-).build()
+DetectorExporter().export(settings, Path("exports/owlv2"))
+detector = DetectorLoader.load(
+    dataclasses.replace(
+        settings, weights=WeightsSettings(name="exports/owlv2"), execution=RuntimeSettings(runtime=RuntimeKind.ONNX)
+    )
+)
 
 # TensorRT through ONNX Runtime, falling back to CUDA and the CPU, with FP16 kernels and cached engines
-detector = dataclasses.replace(
-    settings,
-    weights_path="exports/owlv2",
-    execution=dataclasses.replace(
-        settings.execution,
-        runtime=RuntimeKind.ONNX,
-        onnx_runtime=OnnxRuntimeOptions(
-            accelerator=OnnxAccelerator.TENSORRT,
-            tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
-        ),
+execution = RuntimeSettings(
+    runtime=RuntimeKind.ONNX,
+    onnx_runtime=OnnxRuntimeOptions(
+        accelerator=OnnxAccelerator.TENSORRT,
+        tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
     ),
-).build()
+)
+detector = DetectorLoader.load(
+    dataclasses.replace(settings, weights=WeightsSettings(name="exports/owlv2"), execution=execution)
+)
 ```
 
 Or export it as a Triton model repository, serve it, and detect through the server; the export directory keeps the processor the client needs:
 
 ```python
-from open_vocabulary_detector import OnnxExportSettings, Precision, TritonModelConfig, TritonProtocol
+from inference_engine import OnnxExportSettings, Precision, TritonModelConfig, TritonProtocol
 
-DetectorOnnxExporter().export(
+DetectorExporter().export(
     settings,
     Path("exports/owlv2_triton"),
     OnnxExportSettings(
@@ -111,13 +123,12 @@ DetectorOnnxExporter().export(
     ),
 )
 # tritonserver --model-repository=exports/owlv2_triton/model_repository
-detector = dataclasses.replace(
-    settings,
-    weights_path="exports/owlv2_triton",
-    execution=dataclasses.replace(
-        settings.execution, runtime=RuntimeKind.TRITON, triton_url="localhost:8001", triton_protocol=TritonProtocol.GRPC
-    ),
-).build()
+execution = RuntimeSettings(
+    runtime=RuntimeKind.TRITON, triton_url="localhost:8001", triton_protocol=TritonProtocol.GRPC
+)
+detector = DetectorLoader.load(
+    dataclasses.replace(settings, weights=WeightsSettings(name="exports/owlv2_triton"), execution=execution)
+)
 ```
 
 See [examples/](examples/README.md) for a command-line script over a directory.

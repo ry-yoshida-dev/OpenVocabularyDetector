@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-vocabulary-detector"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
   { name = "Ryuto Yoshida" },
 ]
@@ -21,13 +21,15 @@ dependencies = [
     "pillow",
     "torch",
     "torchvision",
-    "transformers>=5.0",
-    "geometry>=0.3.0",
-    "hugging-face-account>=0.2.0",
-    "image-container>=0.4.0",
-    "image-size>=0.1.0",
-    "inference-engine>=0.4.0",
+    "transformers>=5.9,<6",
     "array-type>=0.1.0",
+    "dictconfig-handler>=0.3.0",
+    "geometry>=0.3.0",
+    "image-container>=0.5.0",
+    "image-tools>=0.1.1",
+    "inference-engine>=0.5.0",
+    "license-kit>=0.5.0",
+    "model-downloader>=0.5.0",
     "model-loader[transformers]>=0.1.0",
 ]
 
@@ -38,9 +40,9 @@ Homepage = "https://github.com/ry-yoshida-dev/OpenVocabularyDetector"
 [project.optional-dependencies]
 ultralytics = ["ultralytics>=8.4.80", "clip @ git+https://github.com/ultralytics/CLIP.git"]
 omdet-turbo = ["timm"]
-onnx = ["inference-engine[onnx]>=0.4.0"]
-triton = ["inference-engine[triton]>=0.4.0"]
-dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "pyyaml", "types-PyYAML", "mypy", "basedpyright", "ruff"]
+onnx = ["inference-engine[onnx]>=0.5.0"]
+triton = ["inference-engine[triton]>=0.5.0"]
+dev = ["open-vocabulary-detector[onnx,triton]", "pytest>=8.0", "omegaconf", "mypy", "basedpyright", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -56,12 +58,7 @@ pythonpath = ["src"]
 files = ["src", "tests"]
 strict = true
 mypy_path = ["src", "typings"]
-untyped_calls_exclude = [
-    "transformers.modeling_utils",
-    "transformers.models.auto.processing_auto",
-    "transformers.models.owlvit.processing_owlvit",
-    "transformers.models.owlv2.processing_owlv2",
-]
+untyped_calls_exclude = ["transformers"]
 
 [[tool.mypy.overrides]]
 module = ["torchvision.*"]
@@ -80,7 +77,7 @@ target-version = "py312"
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, array-utility = false, cartesian-axis-3d = false, dataclass-initializer = false, geometry = false, handedness-rotation = false, hugging-face-account = false, image-container = false, image-size = false, inference-engine = false, model-loader = false, rotation = false, units = false}
+exclude-newer-package = {array-type = false, array-utility = false, cartesian-axis-3d = false, dataclass-initializer = false, dictconfig-handler = false, file-downloader = false, geometry = false, handedness-rotation = false, hugging-face-account = false, image-container = false, image-tools = false, inference-engine = false, license-kit = false, model-downloader = false, model-loader = false, rotation = false, units = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -88,9 +85,11 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
 geometry = {index = "ry-yoshida-dev"}
-hugging-face-account = {index = "ry-yoshida-dev"}
 image-container = {index = "ry-yoshida-dev"}
-image-size = {index = "ry-yoshida-dev"}
+image-tools = {index = "ry-yoshida-dev"}
 inference-engine = {index = "ry-yoshida-dev"}
+license-kit = {index = "ry-yoshida-dev"}
+model-downloader = {index = "ry-yoshida-dev"}
 model-loader = {index = "ry-yoshida-dev"}

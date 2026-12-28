@@ -2,8 +2,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from .character_span import CharacterSpan
-
 
 @dataclass(frozen=True)
 class GroundingCaption:
@@ -16,14 +14,14 @@ class GroundingCaption:
     ----------
     text : str
         Caption fed to the tokenizer, e.g. ``"cat . traffic cone ."``.
-    query_spans : tuple[CharacterSpan, ...]
-        Span of each query inside ``text``, in query-id order.
+    query_spans : tuple[tuple[int, int], ...]
+        Half-open character range ``[start, end)`` of each query inside ``text``, in query-id order.
     """
 
     PHRASE_DELIMITERS: ClassVar[frozenset[str]] = frozenset({".", "?"})
 
     text: str
-    query_spans: tuple[CharacterSpan, ...]
+    query_spans: tuple[tuple[int, int], ...]
 
     @classmethod
     def from_queries(cls, text_queries: Sequence[str]) -> "GroundingCaption":
@@ -48,7 +46,7 @@ class GroundingCaption:
             Caption and per-query spans.
         """
         text: str = ""
-        query_spans: list[CharacterSpan] = []
+        query_spans: list[tuple[int, int]] = []
         for text_query in text_queries:
             found_delimiters: frozenset[str] = cls.PHRASE_DELIMITERS.intersection(text_query)
             if found_delimiters:
@@ -58,6 +56,6 @@ class GroundingCaption:
                 )
             start: int = len(text)
             text += text_query.lower()
-            query_spans.append(CharacterSpan(start=start, end=len(text)))
+            query_spans.append((start, len(text)))
             text += " . "
         return cls(text=text.rstrip(), query_spans=tuple(query_spans))

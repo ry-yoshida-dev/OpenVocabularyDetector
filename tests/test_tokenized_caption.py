@@ -3,7 +3,6 @@ import torch
 from transformers import BatchEncoding
 
 from open_vocabulary_detector.backends.grounding_dino import GroundingCaption, TokenizedCaption
-from open_vocabulary_detector.backends.query_prediction import QueryPrediction
 
 
 def build_tokenized_caption() -> TokenizedCaption:
@@ -37,13 +36,12 @@ def test_query_probabilities_take_the_best_token_of_each_query() -> None:
     query_probabilities: torch.Tensor = tokenized_caption.query_probabilities(logits)
     assert query_probabilities.shape == (1, 1, 2)
     torch.testing.assert_close(query_probabilities, torch.tensor([[[0.2, 0.6]]]))
-    prediction: QueryPrediction = QueryPrediction.from_probabilities(query_probabilities)
-    assert prediction.query_ids.tolist() == [[1]]
 
 
 def test_tokenized_caption_rejects_query_without_tokens() -> None:
     with pytest.raises(ValueError, match="at least one token"):
         TokenizedCaption(
+            caption=GroundingCaption.from_queries(("cat", "dog")),
             input_ids=torch.zeros(1, 3, dtype=torch.long),
             attention_mask=torch.ones(1, 3, dtype=torch.long),
             token_type_ids=torch.zeros(1, 3, dtype=torch.long),

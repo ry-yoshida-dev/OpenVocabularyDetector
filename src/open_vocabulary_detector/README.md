@@ -9,18 +9,21 @@ Model-independent interface, prompt, settings and result types for open-vocabula
 | Component | Description |
 | --------- | ----------- |
 | [detector.py](./detector.py) | `OpenVocabularyDetector`, the runtime-independent base with `detect` and `detect_images`. |
+| [detector_loader.py](./detector_loader.py) | `DetectorLoader`, which loads the detector of its settings. |
+| [presets.py](./presets.py) | `DETECTOR_PRESETS`, the presets of `config/` by name. |
+| [settings/](./settings/README.md) | `DetectorSettings`, everything needed to load and run a detector. |
 | [cache/](./cache/README.md) | Query embedding caches. |
-| [settings.py](./settings.py) | `DetectorSettings`, everything needed to load and run a detector; `build()` loads it, and `checkpoint_loader()` gives the loader of its `transformers` checkpoint. |
-| [options/](./options/README.md) | Options composing `DetectorSettings`. |
 | [config/](./config/README.md) | YAML presets of every backend, buildable into `DetectorSettings`. |
 | [prompt/](./prompt/README.md) | `Prompt` and its query types. |
-| [result/](./result/README.md) | `DetectionResult` and `Detection`. |
-| [backends/](./backends/README.md) | Concrete detectors, one sub-package per backend. |
+| [results/](./results/README.md) | `DetectionResult` and `Detection`. |
+| [backends/](./backends/README.md) | `DetectorBackend` and its detectors, one sub-package per backend. |
+| [loading/](./loading/README.md) | `CheckpointLoader`, how the checkpoint of a backend becomes its detector. |
+| [export/](./export/README.md) | Export of OWL-ViT and OWLv2 to ONNX Runtime and Triton. |
 
 ## Examples
 
 ```python
-detector = settings.build()
+detector = DetectorLoader.load(DETECTOR_PRESETS.load("owl_vit/v2_base_patch16"))
 
 result = detector.detect(image, Prompt.from_class_names(("cat", "dog")))
 results = detector.detect_images(images, Prompt.from_texts({"car": ("car", "suv", "taxi")}))

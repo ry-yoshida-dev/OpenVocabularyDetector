@@ -2,7 +2,9 @@
 
 ## Overview
 
-Ready-made YAML presets of every supported model, one folder per `DetectorBackend` value, named by model variant and size. Each preset's `detector` section maps onto the fields of [`DetectorSettings`](../settings.py); copy a preset into an application config to change the device, precision, thresholds or weights. `is_pickle_allowed` is true only where the Hub repository holds no safetensors file: `v1_base_patch16` and `v1_large_patch14` of OWL-ViT.
+Ready-made YAML presets of every supported model, one folder per `DetectorBackend` value, named by model variant and size. Each preset's `detector` section maps onto the fields of [`DetectorSettings`](../settings/detector.py); its `execution` section is `inference_engine.RuntimeSettings`. Copy a preset into an application config to change the device, precision, thresholds or weights.
+
+`weights` is `model_downloader.WeightsSettings`. The presets of the `transformers` backends name weights the package pins, which carry their own license, so their `license` stays `null`; those of YOLOE state the license Ultralytics publishes its weights under. YOLO-World states none, since the original repository of its weights could not be read in December 2026, so a use policy refuses it until you set one.
 
 ## Components
 
@@ -17,11 +19,18 @@ Ready-made YAML presets of every supported model, one folder per `DetectorBacken
 
 ## Examples
 
+```python
+DETECTOR_PRESETS.load("yoloe/26s")
+```
+
 ```yaml
 detector:
   backend: yoloe
-  weights_path: yoloe-26s-seg.pt
-  is_pickle_allowed: false
+  weights:
+    name: yoloe-26s-seg.pt
+    license: AGPL-3.0-only
+    revision: null
+    is_pickle_allowed: false
   thresholds:
     confidence_threshold: 0.25
     nms_iou_threshold: 0.7

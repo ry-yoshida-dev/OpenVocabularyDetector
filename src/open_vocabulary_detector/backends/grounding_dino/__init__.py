@@ -1,20 +1,13 @@
-from .active_caption import ActiveCaption
 from .caption import GroundingCaption
-from .character_span import CharacterSpan
-from .detector import GroundingDetector
-from .detectors import GroundingDinoDetector, MMGroundingDinoDetector
+from .checkpoint_loader import GroundingDinoCheckpointLoader
+from .detector import GroundingDinoDetector
 from .separate_box_heads import MMGroundingDinoWithSeparateBoxHeads
 from .tokenized_caption import TokenizedCaption
-from .variant import GroundingDinoVariant
 
 __all__ = [
-    "ActiveCaption",
-    "CharacterSpan",
     "GroundingCaption",
-    "GroundingDetector",
+    "GroundingDinoCheckpointLoader",
     "GroundingDinoDetector",
-    "GroundingDinoVariant",
-    "MMGroundingDinoDetector",
     "MMGroundingDinoWithSeparateBoxHeads",
     "TokenizedCaption",
 ]
