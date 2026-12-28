@@ -23,7 +23,7 @@ class VisualReference:
     Raises
     ------
     ValueError
-        If there is no box, or boxes are not XYXY or lie outside the image.
+        If there is no box, boxes are not XYXY, or a box is not finite, has no area or lies outside the image.
     """
 
     image: Image.Image
@@ -36,6 +36,8 @@ class VisualReference:
             raise ValueError(f"boxes must be in XYXY format. got {self.boxes.box_format}")
         width, height = self.image.size
         xyxy: Float64Array = self.xyxy
+        if not bool(self.boxes.is_valid().all()):
+            raise ValueError(f"boxes must be finite with x1 < x2 and y1 < y2. got {xyxy.tolist()}")
         if bool(((xyxy[:, :2] < 0).any()) or (xyxy[:, 2] > width).any() or (xyxy[:, 3] > height).any()):
             raise ValueError(f"boxes must lie inside the {width}x{height} image. got {xyxy.tolist()}")
 

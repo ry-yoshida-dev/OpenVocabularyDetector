@@ -107,3 +107,23 @@ def test_reference_validation() -> None:
     np.testing.assert_allclose(build_reference([[10, 10, 40, 40]]).normalized_xyxy, [[0.1, 0.2, 0.4, 0.8]])
     with pytest.raises(ValueError, match="inside the 100x50 image"):
         build_reference([[0, 0, 10, 60]])
+
+
+@pytest.mark.parametrize(
+    "box", [[40, 10, 10, 40], [10, 10, 10, 40], [float("nan"), 0, 10, 10], [0, 0, 10, float("inf")]]
+)
+def test_reference_boxes_without_an_area_are_rejected(box: list[float]) -> None:
+    with pytest.raises(ValueError, match="x1 "):
+        build_reference([[0, 0, 10, 10], box])
+
+
+def test_repeated_class_names_are_rejected_instead_of_shifting_the_class_ids() -> None:
+    with pytest.raises(ValueError, match="class names must be unique"):
+        Prompt.from_class_names(("person", "dog", "person", "cat"))
+
+
+def test_bare_strings_are_not_read_as_one_query_per_character() -> None:
+    with pytest.raises(TypeError, match="sequence of strings"):
+        Prompt.from_class_names("dog")
+    with pytest.raises(TypeError, match="phrases of 'car' must be a sequence"):
+        Prompt.from_texts({"car": "suv"})

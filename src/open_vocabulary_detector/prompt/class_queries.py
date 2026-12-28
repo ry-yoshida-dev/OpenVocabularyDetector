@@ -79,11 +79,19 @@ class Prompt:
         class_texts : Mapping[str, Sequence[str]]
             Phrases of each class keyed by class name, e.g. ``{"car": ("car", "suv"), "person": ("person",)}``.
 
+        Raises
+        ------
+        TypeError
+            If the phrases of a class are a bare string, which would be read as one phrase per character.
+
         Returns
         -------
         Prompt
             One ``TextQuery`` per phrase.
         """
+        for class_name, texts in class_texts.items():
+            if isinstance(texts, str):
+                raise TypeError(f"the phrases of {class_name!r} must be a sequence of strings. got {texts!r}")
         return cls({class_name: tuple(TextQuery(text) for text in texts) for class_name, texts in class_texts.items()})
 
     @classmethod
@@ -96,11 +104,22 @@ class Prompt:
         class_names : Sequence[str]
             Class names in class-id order, e.g. ``("person", "dog")``.
 
+        Raises
+        ------
+        TypeError
+            If ``class_names`` is a bare string, which would be read as one class per character.
+        ValueError
+            If a class name is given twice, as dropping it would shift the class ids after it.
+
         Returns
         -------
         Prompt
             One ``TextQuery`` per class, reading the class name.
         """
+        if isinstance(class_names, str):
+            raise TypeError(f"class_names must be a sequence of strings. got {class_names!r}")
+        if len(set(class_names)) != len(class_names):
+            raise ValueError(f"class names must be unique. got {list(class_names)}")
         return cls.from_texts({class_name: (class_name,) for class_name in class_names})
 
     @property
