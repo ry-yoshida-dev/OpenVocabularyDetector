@@ -11,10 +11,10 @@ from transformers import GroundingDinoForObjectDetection, PreTrainedModel
 from open_vocabulary_detector import (
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     OpenVocabularyDetector,
     Prompt,
+    load_detector,
 )
 from open_vocabulary_detector.backends.grounding_dino import GroundingDinoDetector, MMGroundingDinoWithSeparateBoxHeads
 
@@ -38,7 +38,7 @@ def grounding_settings(directory: Path) -> DetectorSettings:
 def test_model_class_follows_model_type(
     grounding_dino_checkpoints: Path, model_type: str, model_class: type[PreTrainedModel]
 ) -> None:
-    detector: OpenVocabularyDetector = DetectorLoader.load(grounding_settings(grounding_dino_checkpoints / model_type))
+    detector: OpenVocabularyDetector = load_detector(grounding_settings(grounding_dino_checkpoints / model_type))
     assert isinstance(detector, GroundingDinoDetector)
     assert type(detector.model) is model_class
     assert len(detector.detect(Image.new("RGB", (80, 60)), Prompt.from_class_names(("cat", "traffic cone")))) > 0
@@ -46,7 +46,7 @@ def test_model_class_follows_model_type(
 
 def test_checkpoint_of_another_architecture_is_rejected(checkpoint_directory: Path) -> None:
     with pytest.raises(ValueError, match="is a owlv2 checkpoint.*this one loads: grounding-dino, mm-grounding-dino"):
-        DetectorLoader.load(grounding_settings(checkpoint_directory / "owlv2"))
+        load_detector(grounding_settings(checkpoint_directory / "owlv2"))
 
 
 def test_pickled_weights_need_permission(grounding_dino_checkpoints: Path, tmp_path: Path) -> None:
@@ -58,5 +58,5 @@ def test_pickled_weights_need_permission(grounding_dino_checkpoints: Path, tmp_p
     torch.save(model.state_dict(), tmp_path / "pytorch_model.bin")
     settings: DetectorSettings = grounding_settings(tmp_path)
     with pytest.raises(OSError):
-        DetectorLoader.load(settings)
-    DetectorLoader.load(replace(settings, weights=replace(settings.weights, is_pickle_allowed=True)))
+        load_detector(settings)
+    load_detector(replace(settings, weights=replace(settings.weights, is_pickle_allowed=True)))

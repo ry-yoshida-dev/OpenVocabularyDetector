@@ -5,8 +5,8 @@ from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import Owlv2ForObjectDetection, Owlv2Processor, OwlViTForObjectDetection, OwlViTProcessor
 
-from ...loading import TransformersCheckpointLoader
 from ...settings import DetectorSettings
+from ..transformers_checkpoint_loader import TransformersCheckpointLoader
 from .detector import OwlDetector
 from .image_encoder import OwlImageEncoder
 from .text_encoder import OwlTextEncoder

@@ -12,7 +12,7 @@ LAZY_MODULES: tuple[str, ...] = (
     "open_vocabulary_detector.backends.omdet_turbo",
     "open_vocabulary_detector.backends.florence2",
     "open_vocabulary_detector.export",
-    "open_vocabulary_detector.loading",
+    "open_vocabulary_detector.backends.transformers_checkpoint_loader",
 )
 
 

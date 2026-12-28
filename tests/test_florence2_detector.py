@@ -14,9 +14,9 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     Prompt,
+    load_detector,
 )
 from open_vocabulary_detector.backends.florence2 import Florence2Detector, LocationParser, TokenGenerator
 
@@ -49,7 +49,7 @@ def test_every_query_is_generated_as_by_the_transformers_processor(
 ) -> None:
     monkeypatch.setattr(Florence2Detector, "MAX_NEW_TOKENS", MAX_NEW_TOKENS)
     prompt: Prompt = Prompt.from_texts({"pet": ("cat", "a dog"), "cone": ("traffic cone",)})
-    results: list[DetectionResult] = DetectorLoader.load(
+    results: list[DetectionResult] = load_detector(
         DetectorSettings(
             backend=DetectorBackend.FLORENCE2,
             weights=WeightsSettings(name=str(florence2_checkpoint)),

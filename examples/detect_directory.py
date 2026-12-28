@@ -32,13 +32,13 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     OpenVocabularyDetector,
     Prompt,
     PromptQuery,
     TextQuery,
     VisualQuery,
+    load_detector,
 )
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".webp"})
@@ -163,7 +163,7 @@ def main() -> None:
             triton_protocol=arguments.triton_protocol,
         ),
     )
-    detector: OpenVocabularyDetector = DetectorLoader.load(settings)
+    detector: OpenVocabularyDetector = load_detector(settings)
     prompt: Prompt = parse_prompt(arguments.classes)
 
     images: list[Image.Image] = [Image.open(path) for path in image_paths]

@@ -11,8 +11,8 @@ from open_vocabulary_detector import (
     DETECTOR_PRESETS,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
+    load_detector,
 )
 from open_vocabulary_detector.export import DetectorExporter, DetectorExportManifest
 
@@ -63,21 +63,21 @@ def test_use_the_terms_do_not_allow_is_refused_before_download(
     preset: str = next(name for name in DETECTOR_PRESETS.names() if name.startswith(f"{backend}/"))
     settings: DetectorSettings = DETECTOR_PRESETS.load(preset)
     with pytest.raises(UseRestrictionError):
-        DetectorLoader.load(settings, ModelDownloader(use_policy=PRODUCT))
+        load_detector(settings, ModelDownloader(use_policy=PRODUCT))
     with pytest.raises(AssertionError, match="downloaded"):
-        DetectorLoader.load(settings, ModelDownloader(use_policy=replace(PRODUCT, is_unspecified_accepted=True)))
+        load_detector(settings, ModelDownloader(use_policy=replace(PRODUCT, is_unspecified_accepted=True)))
 
 
 def test_pinned_weights_refuse_a_license_of_the_settings() -> None:
     with pytest.raises(ValueError, match="declare their own license"):
-        DetectorLoader.load(owl_settings(WeightsSettings(name="google/owlv2-base-patch16", license=License.MIT)))
+        load_detector(owl_settings(WeightsSettings(name="google/owlv2-base-patch16", license=License.MIT)))
 
 
 def test_detector_has_the_license_of_its_settings(checkpoint_directory: Path) -> None:
     settings: DetectorSettings = owl_settings(WeightsSettings(name=str(checkpoint_directory / "owlvit")))
-    assert DetectorLoader.load(settings).license == UNDECLARED_LICENSE
+    assert load_detector(settings).license == UNDECLARED_LICENSE
     declared: DetectorSettings = replace(settings, weights=replace(settings.weights, license=License.MIT))
-    assert DetectorLoader.load(declared, ModelDownloader(use_policy=PRODUCT)).license is License.MIT
+    assert load_detector(declared, ModelDownloader(use_policy=PRODUCT)).license is License.MIT
 
 
 def test_export_has_the_license_of_its_source(checkpoint_directory: Path, tmp_path: Path) -> None:
@@ -86,12 +86,12 @@ def test_export_has_the_license_of_its_source(checkpoint_directory: Path, tmp_pa
         DetectorExporter().export(source, tmp_path, model_downloader=ModelDownloader(use_policy=PRODUCT))
     manifest: DetectorExportManifest = DetectorExporter().export(source, tmp_path)
     exported: DetectorSettings = replace(source, weights=WeightsSettings(name=str(tmp_path)), execution=ONNX_RUNTIME)
-    assert DetectorLoader.load(exported).license == UNDECLARED_LICENSE
+    assert load_detector(exported).license == UNDECLARED_LICENSE
     # An export made from pinned weights, named by the repository as exports of 0.1.0 do.
     replace(manifest, source_weights_path="google/owlvit-base-patch32").write(tmp_path)
     assert (
-        DetectorLoader.load(exported).license
+        load_detector(exported).license
         == DetectorBackend.OWL_VIT.checkpoint_loader.WEIGHTS.get("owlvit-base-patch32").license
     )
     with pytest.raises(UseRestrictionError):
-        DetectorLoader.load(exported, ModelDownloader(use_policy=PRODUCT))
+        load_detector(exported, ModelDownloader(use_policy=PRODUCT))

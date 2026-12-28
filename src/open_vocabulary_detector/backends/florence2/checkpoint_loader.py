@@ -5,8 +5,8 @@ from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import Florence2ForConditionalGeneration, Florence2Processor
 
-from ...loading import TransformersCheckpointLoader
 from ...settings import DetectorSettings
+from ..transformers_checkpoint_loader import TransformersCheckpointLoader
 from .detector import Florence2Detector
 from .weights import FLORENCE2_WEIGHTS
 

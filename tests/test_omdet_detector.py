@@ -13,10 +13,10 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     OpenVocabularyDetector,
     Prompt,
+    load_detector,
 )
 
 RANDOM: np.random.Generator = np.random.default_rng(5)
@@ -28,7 +28,7 @@ IMAGES: list[Image.Image] = [
 
 @pytest.fixture(scope="module")
 def detector(omdet_checkpoint: Path) -> OpenVocabularyDetector:
-    return DetectorLoader.load(
+    return load_detector(
         DetectorSettings(
             backend=DetectorBackend.OMDET_TURBO,
             weights=WeightsSettings(name=str(omdet_checkpoint)),

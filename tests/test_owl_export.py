@@ -24,13 +24,13 @@ from open_vocabulary_detector import (
     DetectionResult,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     OpenVocabularyDetector,
     Prompt,
     TextQuery,
     VisualQuery,
     VisualReference,
+    load_detector,
 )
 from open_vocabulary_detector.export import DetectorExporter, DetectorExportManifest
 
@@ -136,9 +136,9 @@ def test_onnx_detector_matches_the_pytorch_detector(
     checkpoint_directory: Path, onnx_exports: dict[str, Path], version: str
 ) -> None:
     settings: DetectorSettings = torch_settings(checkpoint_directory / version)
-    expected: list[DetectionResult] = DetectorLoader.load(settings).detect_images(IMAGES, mixed_prompt())
+    expected: list[DetectionResult] = load_detector(settings).detect_images(IMAGES, mixed_prompt())
     onnx_settings: DetectorSettings = exported_settings(settings, onnx_exports[version], RuntimeKind.ONNX)
-    assert_same_detections(DetectorLoader.load(onnx_settings).detect_images(IMAGES, mixed_prompt()), expected)
+    assert_same_detections(load_detector(onnx_settings).detect_images(IMAGES, mixed_prompt()), expected)
 
 
 @pytest.mark.parametrize("protocol", list(TritonProtocol))
@@ -152,8 +152,8 @@ def test_triton_detector_matches_the_pytorch_detector(
 ) -> None:
     server: InProcessTritonServer = serve(monkeypatch, triton_exports[version], protocol)
     settings: DetectorSettings = torch_settings(checkpoint_directory / version)
-    expected: list[DetectionResult] = DetectorLoader.load(settings).detect_images(IMAGES, mixed_prompt())
-    detector: OpenVocabularyDetector = DetectorLoader.load(
+    expected: list[DetectionResult] = load_detector(settings).detect_images(IMAGES, mixed_prompt())
+    detector: OpenVocabularyDetector = load_detector(
         exported_settings(settings, triton_exports[version], RuntimeKind.TRITON, protocol)
     )
     assert_same_detections(detector.detect_images(IMAGES, mixed_prompt()), expected)
@@ -188,10 +188,10 @@ def test_exports_load_with_their_own_runtime_only(
 ) -> None:
     settings: DetectorSettings = torch_settings(checkpoint_directory / "owlvit")
     with pytest.raises(ValueError, match="exported for runtime triton, not onnx"):
-        DetectorLoader.load(exported_settings(settings, triton_exports["owlvit"], RuntimeKind.ONNX))
+        load_detector(exported_settings(settings, triton_exports["owlvit"], RuntimeKind.ONNX))
     serve(monkeypatch, onnx_exports["owlvit"], TritonProtocol.HTTP)
     with pytest.raises(ValueError, match="exported for runtime onnx, not triton"):
-        DetectorLoader.load(exported_settings(settings, onnx_exports["owlvit"], RuntimeKind.TRITON))
+        load_detector(exported_settings(settings, onnx_exports["owlvit"], RuntimeKind.TRITON))
 
 
 def test_only_owl_checkpoints_loaded_with_pytorch_are_exported(checkpoint_directory: Path, tmp_path: Path) -> None:

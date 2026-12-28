@@ -5,8 +5,8 @@ from license_kit import LicenseExpression
 from model_downloader import ModelCatalog, TransformersLocation
 from transformers import GroundingDinoForObjectDetection, GroundingDinoProcessor, MMGroundingDinoForObjectDetection
 
-from ...loading import TransformersCheckpointLoader
 from ...settings import DetectorSettings
+from ..transformers_checkpoint_loader import TransformersCheckpointLoader
 from .detector import GroundingDinoDetector
 from .separate_box_heads import MMGroundingDinoWithSeparateBoxHeads
 from .weights import GROUNDING_DINO_WEIGHTS

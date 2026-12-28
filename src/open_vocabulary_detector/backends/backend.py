@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from ..prompt import PromptKind
 
 if TYPE_CHECKING:
-    from ..loading import CheckpointLoader
+    from .checkpoint_loader import CheckpointLoader
 
 
 class DetectorBackend(StrEnum):

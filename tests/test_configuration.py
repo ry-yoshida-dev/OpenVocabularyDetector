@@ -11,9 +11,9 @@ from open_vocabulary_detector import (
     DETECTOR_PRESETS,
     DetectionThresholds,
     DetectorBackend,
-    DetectorLoader,
     DetectorSettings,
     PromptKind,
+    load_detector,
 )
 
 PRESET_DIRECTORY: Path = Path(open_vocabulary_detector.__file__).parent / "config"
@@ -70,4 +70,4 @@ def test_backends_without_exports_refuse_the_runtimes_of_exports(runtime: Runtim
         execution=RuntimeSettings(runtime=runtime, precision=Precision.FLOAT32),
     )
     with pytest.raises(ValueError, match="runtime pytorch only"):
-        DetectorLoader.load(settings)
+        load_detector(settings)

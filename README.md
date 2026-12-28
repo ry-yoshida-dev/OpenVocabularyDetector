@@ -35,10 +35,10 @@ uv pip install "open-vocabulary-detector[onnx,triton]" --extra-index-url https:/
 Load a preset, then run any model with the same code; `DETECTOR_PRESETS.load_file(path)` reads an edited copy:
 
 ```python
-from open_vocabulary_detector import DETECTOR_PRESETS, DetectorLoader, Prompt
+from open_vocabulary_detector import DETECTOR_PRESETS, Prompt, load_detector
 
 settings = DETECTOR_PRESETS.load("owl_vit/v2_base_patch16_ensemble")
-detector = DetectorLoader.load(settings)
+detector = load_detector(settings)
 
 results = detector.detect_images(images, Prompt.from_class_names(("person", "bus", "traffic light")))
 for detection in results[0].filter_by_confidence(0.5):
@@ -55,7 +55,7 @@ from model_downloader import ModelDownloader, WeightsSettings
 
 own_weights = WeightsSettings(name="path/to/finetuned_owlv2", license=License.APACHE_2_0)
 settings = dataclasses.replace(settings, weights=own_weights)
-detector = DetectorLoader.load(settings, ModelDownloader(use_policy=UsePolicy(intended_use=IntendedUse(...))))
+detector = load_detector(settings, ModelDownloader(use_policy=UsePolicy(intended_use=IntendedUse(...))))
 ```
 
 YOLO-World and YOLOE files are pickles of whole model objects, which Ultralytics downloads and unpickles itself; only their license is checked.
@@ -89,7 +89,7 @@ from model_downloader import WeightsSettings
 from open_vocabulary_detector.export import DetectorExporter
 
 DetectorExporter().export(settings, Path("exports/owlv2"))
-detector = DetectorLoader.load(
+detector = load_detector(
     dataclasses.replace(
         settings, weights=WeightsSettings(name="exports/owlv2"), execution=RuntimeSettings(runtime=RuntimeKind.ONNX)
     )
@@ -103,7 +103,7 @@ execution = RuntimeSettings(
         tensorrt=TensorRTOptions(is_fp16_enabled=True, engine_cache_directory="exports/owlv2/trt_engines"),
     ),
 )
-detector = DetectorLoader.load(
+detector = load_detector(
     dataclasses.replace(settings, weights=WeightsSettings(name="exports/owlv2"), execution=execution)
 )
 ```
@@ -126,7 +126,7 @@ DetectorExporter().export(
 execution = RuntimeSettings(
     runtime=RuntimeKind.TRITON, triton_url="localhost:8001", triton_protocol=TritonProtocol.GRPC
 )
-detector = DetectorLoader.load(
+detector = load_detector(
     dataclasses.replace(settings, weights=WeightsSettings(name="exports/owlv2_triton"), execution=execution)
 )
 ```
