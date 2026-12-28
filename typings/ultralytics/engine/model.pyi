@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
+import numpy as np
 import torch
-from PIL import Image
+from numpy.typing import NDArray
 
 from .results import Results
 
@@ -11,7 +12,7 @@ class Model(torch.nn.Module):
 
     def predict(
         self,
-        source: Sequence[Image.Image],
+        source: Sequence[NDArray[np.uint8]],
         *,
         conf: float,
         iou: float,

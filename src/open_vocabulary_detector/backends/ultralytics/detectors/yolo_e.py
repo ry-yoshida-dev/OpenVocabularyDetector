@@ -53,7 +53,7 @@ class YoloEDetector(UltralyticsDetector[YOLOE]):
         predictor: YOLOEVPDetectPredictor = self._get_visual_prompt_predictor()
         box_count: int = len(reference.boxes)
         predictor.set_prompts({"bboxes": reference.xyxy, "cls": np.arange(box_count, dtype=np.int64)})
-        visual_embeddings: torch.Tensor = predictor.get_vpe(self._to_rgb(reference.image))
+        visual_embeddings: torch.Tensor = predictor.get_vpe(self._to_bgr(self._to_rgb(reference.image)))
         return visual_embeddings.reshape(box_count, -1).float()
 
     def _get_visual_prompt_predictor(self) -> YOLOEVPDetectPredictor:
