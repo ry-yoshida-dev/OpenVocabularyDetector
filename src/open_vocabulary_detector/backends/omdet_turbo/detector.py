@@ -20,8 +20,8 @@ class OmDetTurboDetector(OpenVocabularyDetector):
     OmDet-Turbo detector backed by ``transformers.OmDetTurboForObjectDetection``.
 
     Every text query is encoded as one class, and the prompt as the task sentence ``"Detect car, suv, person."``.
-    Both are tokenized once per prompt and reused while the same prompt is detected; the model itself caches the
-    text embeddings of recently seen classes and tasks. Each predicted box takes its most probable query.
+    Both are tokenized and embedded once per prompt and reused while the same prompt is detected, from the cache of
+    text embeddings the model holds. Each predicted box takes its most probable query.
     Queries and the task are padded to ``TEXT_TOKEN_LIMIT`` CLIP tokens, like the ``transformers`` processor; a
     longer query is rejected, while a longer task is truncated.
 
@@ -47,6 +47,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
 
     def _activate(self, prompt: Prompt) -> None:
         if self._active_prompt != prompt:
+            self._active_prompt = None  # stays unset if embedding fails, as the tokens below are replaced before it
             query_texts: tuple[str, ...] = prompt.query_texts
             self._class_tokens = self._tokenize_classes(query_texts)
             self._task_tokens = self.processor.tokenizer(
@@ -56,7 +57,24 @@ class OmDetTurboDetector(OpenVocabularyDetector):
                 max_length=self.TEXT_TOKEN_LIMIT,
                 return_tensors="pt",
             ).to(self.placement.device)
+            self._embed_texts()
             self._active_prompt = prompt
+
+    def _embed_texts(self) -> None:
+        """
+        Fill the cache of the model with the active queries and task.
+
+        A forward pass embeds texts missing from the cache once for every image of the mini-batch, and every time when
+        there are more queries than the cache holds.
+        """
+        self.model.language_cache_class.capacity = max(
+            self.model.language_cache_class.capacity, len(self._class_tokens["input_ids"])
+        )
+        with torch.inference_mode():
+            self.model.get_cached_class_embeddings(
+                self._class_tokens["input_ids"], self._class_tokens["attention_mask"]
+            )
+            self.model.get_cached_task_embeddings(self._task_tokens["input_ids"], self._task_tokens["attention_mask"])
 
     def _tokenize_classes(self, query_texts: Sequence[str]) -> BatchEncoding:
         tokens: BatchEncoding = self.processor.tokenizer(

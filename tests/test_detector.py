@@ -77,6 +77,29 @@ def test_detect_images_thresholds_sorts_and_batches() -> None:
     assert results[0].image_size == ImageSize(width=100, height=50)
 
 
+class PaddingStubDetector(StubDetector):
+    IS_BATCH_PADDED: ClassVar[bool] = True
+
+
+def test_padded_mini_batches_hold_one_size_and_results_keep_the_input_order() -> None:
+    detector: PaddingStubDetector = PaddingStubDetector(license=License.MIT, settings=build_settings())
+    sizes: list[tuple[int, int]] = [(100, 50), (50, 100), (100, 50), (3, 3), (100, 50)]
+    results: list[DetectionResult] = detector.detect_images(
+        [Image.new("RGB", size) for size in sizes], Prompt.from_class_names(("cat", "dog"))
+    )
+    assert [image.size for image in detector.images] == [(100, 50)] * 3 + [(50, 100), (3, 3)]
+    assert detector.mini_batch_sizes == [2, 1, 1, 1]
+    assert [(result.image_size.width, result.image_size.height) for result in results] == sizes
+
+
+def test_image_without_pixels_is_rejected_before_inference() -> None:
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
+    images: list[Image.Image] = [Image.new("RGB", (4, 4))] * 2 + [Image.new("RGB", (0, 5))]
+    with pytest.raises(ValueError, match=r"must be positive. got \(0, 5\)"):
+        detector.detect_images(images, Prompt.from_class_names(("cat", "dog")))
+    assert detector.mini_batch_sizes == []
+
+
 def test_images_are_converted_to_rgb() -> None:
     detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
     prompt: Prompt = Prompt.from_class_names(("cat", "dog"))

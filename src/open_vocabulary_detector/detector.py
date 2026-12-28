@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
@@ -33,6 +33,10 @@ class OpenVocabularyDetector(ABC):
     so boxes found by different queries of one class (``"suv"``, ``"taxi"``, a van reference image) collapse into
     the most confident one, which still records the query that matched.
 
+    A backend that pads the images of a mini-batch to a common shape sets ``IS_BATCH_PADDED``. Padding moves its scores
+    and boxes, so its mini-batches hold images of one size only, and an image gets the same detections whatever other
+    images it is given with.
+
     Images of any mode are converted to RGB: transparent pixels are composited over white, and single-channel images of
     more than 8 bits (16-bit, 32-bit integer or float) are stretched from their lowest to their highest value.
 
@@ -53,6 +57,7 @@ class OpenVocabularyDetector(ABC):
     """
 
     BACKEND: ClassVar[DetectorBackend]
+    IS_BATCH_PADDED: ClassVar[bool] = False
 
     settings: DetectorSettings
     license: LicenseExpression
@@ -81,7 +86,7 @@ class OpenVocabularyDetector(ABC):
         Parameters
         ----------
         images : Sequence[Image.Image]
-            RGB images.
+            RGB images, all of one size if ``IS_BATCH_PADDED``.
         prompt : Prompt
             Classes to detect.
 
@@ -123,7 +128,7 @@ class OpenVocabularyDetector(ABC):
         Raises
         ------
         ValueError
-            If ``images`` is empty or the prompt uses an unsupported query kind.
+            If ``images`` is empty, an image has no pixels, or the prompt uses an unsupported query kind.
 
         Returns
         -------
@@ -133,15 +138,27 @@ class OpenVocabularyDetector(ABC):
         if not images:
             raise ValueError("images must contain at least one image.")
         prompt.check_kinds(self.supported_prompt_kinds, type(self).__name__)
-        results: list[DetectionResult] = []
-        for mini_batch in self._mini_batches(images):
-            results.extend(self._detect_mini_batch([self._to_rgb(image) for image in mini_batch], prompt))
-        return results
+        image_sizes: list[ImageSize] = [ImageSize.from_image(image) for image in images]
+        results: dict[int, DetectionResult] = {}
+        for indices in self._mini_batches(image_sizes):
+            mini_batch: list[Image.Image] = [self._to_rgb(images[index]) for index in indices]
+            results.update(zip(indices, self._detect_mini_batch(mini_batch, prompt), strict=True))
+        return [results[index] for index in range(len(images))]
 
-    def _mini_batches(self, images: Sequence[Image.Image]) -> Iterator[Sequence[Image.Image]]:
+    def _mini_batches(self, image_sizes: Sequence[ImageSize]) -> Iterator[Sequence[int]]:
+        """
+        Split images into mini-batches of at most ``settings.execution.batch_size``, by their indices.
+        """
+        groups: Iterable[Sequence[int]] = [range(len(image_sizes))]
+        if self.IS_BATCH_PADDED:
+            indices_by_size: dict[ImageSize, list[int]] = {}
+            for index, image_size in enumerate(image_sizes):
+                indices_by_size.setdefault(image_size, []).append(index)
+            groups = indices_by_size.values()
         batch_size: int = self.settings.execution.batch_size
-        for start in range(0, len(images), batch_size):
-            yield images[start : start + batch_size]
+        for group in groups:
+            for start in range(0, len(group), batch_size):
+                yield group[start : start + batch_size]
 
     @staticmethod
     def _to_rgb(image: Image.Image) -> Image.Image:

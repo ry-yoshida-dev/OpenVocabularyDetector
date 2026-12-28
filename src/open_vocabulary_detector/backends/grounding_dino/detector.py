@@ -33,8 +33,6 @@ class GroundingDinoDetector(OpenVocabularyDetector):
     ``max_text_len`` tokens. Text features cannot be cached per query, because Grounding DINO fuses text and image
     early.
 
-    The images of a mini-batch are padded to a common size, whose masked padding still moves scores by a few hundredths.
-
     Attributes
     ----------
     processor : GroundingDinoProcessor
@@ -46,6 +44,7 @@ class GroundingDinoDetector(OpenVocabularyDetector):
     """
 
     BACKEND: ClassVar[DetectorBackend] = DetectorBackend.GROUNDING_DINO
+    IS_BATCH_PADDED: ClassVar[bool] = True
     FINEST_FEATURE_STRIDE: ClassVar[int] = 8
 
     processor: GroundingDinoProcessor

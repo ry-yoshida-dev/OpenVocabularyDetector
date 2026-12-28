@@ -27,8 +27,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     many batches avoids re-configuring the model. Thresholding and query-wise NMS run
     inside Ultralytics (YOLOE would otherwise switch to class-agnostic NMS); the predicted query ids are then
     folded into output classes and NMS runs again per class, like every other backend.
-    Ultralytics keeps at most its default ``max_det`` detections per image, which depends on its version. It pads images
-    of one size to that shape but a mini-batch of mixed sizes to squares, which moves scores and boxes slightly.
+    Ultralytics keeps at most its default ``max_det`` detections per image, which depends on its version.
 
     Attributes
     ----------
@@ -38,6 +37,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
         Device Ultralytics runs the model on.
     """
 
+    IS_BATCH_PADDED: ClassVar[bool] = True
     DISABLED_NMS_IOU_THRESHOLD: ClassVar[float] = 1.0
     HALF_PRECISION_QUANTIZE_BITS: ClassVar[int] = 16
 
@@ -75,7 +75,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
                 source=[self._to_bgr(image) for image in images],
                 conf=self.settings.thresholds.confidence_threshold,
                 iou=self.DISABLED_NMS_IOU_THRESHOLD if nms_iou_threshold is None else nms_iou_threshold,
-                device=self.placement.device.type,
+                device=str(self.placement.device),
                 quantize=self.HALF_PRECISION_QUANTIZE_BITS
                 if self.settings.execution.precision is Precision.FLOAT16
                 else None,

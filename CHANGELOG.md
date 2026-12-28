@@ -19,9 +19,11 @@ Needs InferenceEngine 0.7.0.
   | `Prompt.from_class_names("dog")`, `Prompt.from_texts({"car": "suv"})` | one query per character | `TypeError` |
   | `VisualReference` with a NaN box or a box without area | embedded an arbitrary patch | `ValueError` |
   | `DetectionResult` with a confidence that is NaN or outside `[0, 1]` | accepted | `ValueError` |
-  | A model predicting NaN, such as after an overflow in `float16` | an image without detections | `FloatingPointError` |
+  | A `transformers` model predicting NaN, such as after an overflow in `float16` | an image without detections | `FloatingPointError` |
 
 - The `ultralytics` extra needs Ultralytics 8.4.163.
+- OmDet-Turbo embeds every text of a prompt once, instead of once per image of the first mini-batch, and for every
+  mini-batch when a prompt has more than 100 queries.
 - Florence-2 encodes the images once per mini-batch instead of once per query; boxes are unchanged.
 - `DetectionResult.non_maximum_suppression` runs in `torchvision` instead of on an N x N matrix of overlaps; it keeps the
   same boxes.
@@ -29,6 +31,12 @@ Needs InferenceEngine 0.7.0.
 
 ### Fixed
 
+- The detections of an image depended on the other images given with it for Grounding DINO, YOLO-World and YOLOE, since
+  images of different sizes were padded to a common shape. Their mini-batches now hold images of one size, so they equal
+  those of the image alone.
+- YOLOE failed on a GPU when a prompt had both text and visual queries, whose embeddings were on different devices.
+- YOLO-World and YOLOE run on the GPU of their placement, whose index was dropped.
+- An image without pixels raises a `ValueError` before any image is processed, instead of an error of the image processor.
 - YOLO-World and YOLOE returned boxes of the rotated image for images with an EXIF orientation, such as photos of phones,
   and embedded the wrong region of such reference images. Boxes refer to the pixels of the given image, as with every
   other backend.

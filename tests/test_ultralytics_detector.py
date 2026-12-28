@@ -31,10 +31,10 @@ ROTATED_BY_90_DEGREES: int = 6
 IMAGE: Image.Image = Image.fromarray(np.random.default_rng(8).integers(0, 256, (640, 320, 3), dtype=np.uint8))
 
 
-@pytest.fixture(scope="module")
-def detector() -> "YoloEDetector":
+def random_detector(device: Device) -> "YoloEDetector":
     """
-    Random YOLOE, whose text encoder, a download of its own, is replaced by one-hot embeddings of the first letter.
+    Random YOLOE, whose text encoder, a download of its own, is replaced by one-hot embeddings of the first letter on
+    the CPU, where Ultralytics keeps the model that embeds texts.
     """
     pytest.importorskip("ultralytics")
     from ultralytics.models.yolo.model import YOLOE
@@ -52,12 +52,17 @@ def detector() -> "YoloEDetector":
             backend=DetectorBackend.YOLOE,
             weights=WeightsSettings(name="random"),
             thresholds=DetectionThresholds(confidence_threshold=0.0, nms_iou_threshold=0.7),
-            execution=RuntimeSettings(device=Device.CPU),
+            execution=RuntimeSettings(device=device),
         ),
         license=License.MIT,
         model=YOLOE("yoloe-11s.yaml"),
-        placement=TorchDevicePlacement(Device.CPU, Precision.FLOAT32),
+        placement=TorchDevicePlacement(device, Precision.FLOAT32),
     )
+
+
+@pytest.fixture(scope="module")
+def detector() -> "YoloEDetector":
+    return random_detector(Device.CPU)
 
 
 def active_embeddings(detector: "YoloEDetector") -> torch.Tensor:
@@ -115,3 +120,54 @@ def test_text_and_visual_queries_mix_in_query_order(detector: "YoloEDetector") -
     detector.detect(IMAGE, Prompt({"mug": (*visual.queries, TextQuery("cup")), "dog": (TextQuery("dog"),)}))
     torch.testing.assert_close(active_embeddings(detector)[0], visual_embedding)
     assert active_embeddings(detector)[1:].argmax(dim=1).tolist() == [ord("c"), ord("d")]
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs a GPU besides the CPU")
+def test_text_and_visual_queries_mix_on_a_gpu() -> None:
+    detector: YoloEDetector = random_detector(Device.MPS)
+    visual: Prompt = reference_prompt(IMAGE, [0.0, 0.0, 100.0, 100.0])
+    assert len(detector.detect(IMAGE, Prompt({"mug": (*visual.queries, TextQuery("cup"))}))) > 0
+
+
+def test_detections_do_not_depend_on_the_other_images_of_the_mini_batch(detector: "YoloEDetector") -> None:
+    prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
+    images: list[Image.Image] = [IMAGE, IMAGE.transpose(Image.Transpose.ROTATE_90), IMAGE.resize((9, 7))]
+    for result, image in zip(detector.detect_images(images, prompt), images, strict=True):
+        expected: DetectionResult = detector.detect(image, prompt)
+        assert len(expected) > 0
+        np.testing.assert_allclose(result.xyxy, expected.xyxy, atol=1e-3)
+        np.testing.assert_allclose(result.confidences, expected.confidences, atol=1e-5)
+
+
+def test_models_run_on_the_gpu_of_the_placement(monkeypatch: pytest.MonkeyPatch) -> None:
+    detector: YoloEDetector = random_detector(Device.CPU)
+    from ultralytics.engine.results import Results
+
+    from open_vocabulary_detector.backends.ultralytics.detectors import yolo_e
+
+    devices: list[object] = []
+
+    class RecordingPredictor:
+        def __init__(self, *, overrides: dict[str, str | int | bool]) -> None:
+            devices.append(overrides["device"])
+
+        def setup_model(self, model: object, verbose: bool) -> None: ...
+
+        def set_prompts(self, prompts: object) -> None: ...
+
+        def get_vpe(self, source: object) -> torch.Tensor:
+            return torch.ones(1, 1, EMBEDDING_DIM)
+
+    class EmptyResults(Results):
+        def __init__(self) -> None:
+            self.boxes = None
+
+    def record_predict(source: Sequence[np.ndarray], **options: object) -> list[Results]:
+        devices.append(options["device"])
+        return [EmptyResults() for _ in source]
+
+    monkeypatch.setattr(TorchDevicePlacement, "device", torch.device("cuda", 1))
+    monkeypatch.setattr(yolo_e, "YOLOEVPDetectPredictor", RecordingPredictor)
+    monkeypatch.setattr(detector.model, "predict", record_predict)
+    assert len(detector.detect(IMAGE, reference_prompt(IMAGE, [0.0, 0.0, 100.0, 100.0]))) == 0
+    assert devices == ["cuda:1", "cuda:1"]
