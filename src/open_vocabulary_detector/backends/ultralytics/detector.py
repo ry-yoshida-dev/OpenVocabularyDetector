@@ -5,6 +5,7 @@ from typing import ClassVar, override
 
 import numpy as np
 import torch
+from array_type import UInt8Array
 from image_tools import ImageSize
 from inference_engine import Precision, TorchDevicePlacement
 from PIL import Image
@@ -26,7 +27,8 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     many batches avoids re-configuring the model. Thresholding and query-wise NMS run
     inside Ultralytics (YOLOE would otherwise switch to class-agnostic NMS); the predicted query ids are then
     folded into output classes and NMS runs again per class, like every other backend.
-    Ultralytics keeps at most 300 detections per image, a limit end-to-end heads fix inside the model.
+    Ultralytics keeps at most its default ``max_det`` detections per image, which depends on its version. It pads images
+    of one size to that shape but a mini-batch of mixed sizes to squares, which moves scores and boxes slightly.
 
     Attributes
     ----------
@@ -70,7 +72,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
         predictions: list[Results] = [
             prediction
             for prediction in self.model.predict(
-                source=list(images),
+                source=[self._to_bgr(image) for image in images],
                 conf=self.settings.thresholds.confidence_threshold,
                 iou=self.DISABLED_NMS_IOU_THRESHOLD if nms_iou_threshold is None else nms_iou_threshold,
                 device=self.placement.device.type,
@@ -86,6 +88,25 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
             self._suppress_and_sort(self._build_result(prediction, prompt, ImageSize.from_image(image)))
             for prediction, image in zip(predictions, images, strict=True)
         ]
+
+    @staticmethod
+    def _to_bgr(image: Image.Image) -> UInt8Array:
+        """
+        Pixels of an RGB image in the channel order Ultralytics expects of arrays.
+
+        Ultralytics rotates a PIL image by its EXIF orientation, so its boxes would not refer to the given image.
+
+        Parameters
+        ----------
+        image : Image.Image
+            RGB image.
+
+        Returns
+        -------
+        UInt8Array
+            BGR pixels, shape (H, W, 3).
+        """
+        return np.ascontiguousarray(np.asarray(image, dtype=np.uint8)[..., ::-1])
 
     @staticmethod
     def _build_result(

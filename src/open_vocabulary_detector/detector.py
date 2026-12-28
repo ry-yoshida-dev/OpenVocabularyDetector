@@ -175,6 +175,8 @@ class OpenVocabularyDetector(ABC):
         ------
         ValueError
             If the shapes do not agree with each other or with the number of image sizes.
+        FloatingPointError
+            If the model predicted NaN, which would otherwise pass as an image without detections.
 
         Returns
         -------
@@ -193,6 +195,12 @@ class OpenVocabularyDetector(ABC):
         query_ids: Int64Array = best_query_ids.cpu().numpy().astype(np.int64)
         boxes: Float64Array = normalized_cxcywh.float().cpu().numpy().astype(np.float64)
         is_kept: BoolArray = confidences >= self.settings.thresholds.confidence_threshold
+        # The maximum over the queries is NaN when any of them is.
+        if bool(np.isnan(confidences).any() or np.isnan(boxes[is_kept]).any()):
+            raise FloatingPointError(
+                f"{type(self).__name__} predicted NaN in {self.settings.execution.precision}. "
+                + "a reduced precision may overflow; try float32."
+            )
         return [
             self._suppress_and_sort(
                 DetectionResult.from_normalized_cxcywh(

@@ -1,5 +1,7 @@
 import json
+import os
 import string
+import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -32,6 +34,9 @@ from transformers import (
     OwlViTImageProcessor,
     OwlViTProcessor,
 )
+
+# Ultralytics writes its settings when it is imported, which must not touch those of the user.
+os.environ["YOLO_CONFIG_DIR"] = tempfile.mkdtemp(prefix="ultralytics_settings_")
 
 VISION_CONFIG: dict[str, int] = {
     "hidden_size": 32,
@@ -157,7 +162,7 @@ def grounding_dino_checkpoints(tmp_path_factory: pytest.TempPathFactory) -> Path
         "decoder_ffn_dim": 32,
         "encoder_attention_heads": 2,
         "decoder_attention_heads": 2,
-        "num_queries": 8,
+        "num_queries": 40,
     }
     torch.manual_seed(0)
     model: GroundingDinoForObjectDetection | MMGroundingDinoForObjectDetection

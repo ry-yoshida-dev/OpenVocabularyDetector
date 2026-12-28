@@ -49,9 +49,10 @@ def owl_settings(weights_path: Path) -> DetectorSettings:
     )
 
 
-def transformers_detections(
+def transformers_outputs(
     weights_path: Path, version: str, images: list[Image.Image]
-) -> list[tuple[np.ndarray, np.ndarray]]:
+) -> tuple[torch.Tensor, torch.Tensor, list[np.ndarray]]:
+    """Logits, predicted boxes, and the boxes of every image in pixels as the processor computes them."""
     model: OwlViTForObjectDetection | Owlv2ForObjectDetection
     processor: OwlViTProcessor | Owlv2Processor
     if version == "owlvit":
@@ -70,8 +71,18 @@ def transformers_detections(
     pixels: BatchFeature = processor.image_processor(images=images, return_tensors="pt")
     with torch.no_grad():  # from_pretrained leaves the model in evaluation mode
         outputs = model(**texts, **pixels)
+    detections = processor.post_process_grounded_object_detection(
+        outputs, threshold=0.0, target_sizes=[(image.height, image.width) for image in images]
+    )
+    return outputs.logits, outputs.pred_boxes, [detection["boxes"].double().numpy() for detection in detections]
+
+
+def transformers_detections(
+    weights_path: Path, version: str, images: list[Image.Image]
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    batch_logits, batch_boxes, _ = transformers_outputs(weights_path, version, images)
     detections: list[tuple[np.ndarray, np.ndarray]] = []
-    for logits, boxes, image in zip(outputs.logits, outputs.pred_boxes, images, strict=True):
+    for logits, boxes, image in zip(batch_logits, batch_boxes, images, strict=True):
         confidences: np.ndarray = logits.sigmoid().max(dim=-1).values.numpy()
         order: np.ndarray = np.argsort(-confidences, kind="stable")
         scale: np.ndarray = np.array([image.width, image.height] * 2, dtype=np.float64)
@@ -121,3 +132,24 @@ def test_visual_queries_average_their_references_and_mix_with_text(checkpoint_di
     )
     np.testing.assert_allclose(by_box(mixed)[0], np.maximum(by_box(text)[0], by_box(single)[0]), atol=1e-6)
     assert by_box(mixed)[1].tolist() == (by_box(single)[0] > by_box(text)[0]).astype(int).tolist()
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_boxes_of_images_that_are_not_square_match_the_transformers_processor(
+    checkpoint_directory: Path, version: str
+) -> None:
+    weights_path: Path = checkpoint_directory / version
+    images: list[Image.Image] = [
+        Image.fromarray(RANDOM.integers(0, 256, (24, 60, 3), dtype=np.uint8)),
+        Image.fromarray(RANDOM.integers(0, 256, (70, 30, 3), dtype=np.uint8)),
+    ]
+    results: list[DetectionResult] = load_detector(owl_settings(weights_path)).detect_images(
+        images, Prompt.from_class_names(CLASS_NAMES)
+    )
+    for result, image, expected in zip(
+        results, images, transformers_outputs(weights_path, version, images)[2], strict=True
+    ):
+        clipped: np.ndarray = np.clip(expected, 0, [image.width, image.height] * 2)
+        visible: np.ndarray = clipped[(clipped[:, 2] > clipped[:, 0]) & (clipped[:, 3] > clipped[:, 1])]
+        assert 0 < len(visible)
+        np.testing.assert_allclose(np.sort(result.xyxy, axis=0), np.sort(visible, axis=0), atol=1e-3)

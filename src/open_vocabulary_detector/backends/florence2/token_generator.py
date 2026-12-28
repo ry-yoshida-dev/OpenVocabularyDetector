@@ -1,6 +1,7 @@
 from typing import Protocol
 
 import torch
+from transformers.modeling_outputs import BaseModelOutput
 
 
 class TokenGenerator(Protocol):
@@ -17,7 +18,8 @@ class TokenGenerator(Protocol):
         *,
         input_ids: torch.Tensor,
         attention_mask: torch.Tensor,
-        pixel_values: torch.Tensor,
+        pixel_values: torch.Tensor | None = None,
+        encoder_outputs: BaseModelOutput | None = None,
         max_new_tokens: int,
         num_beams: int,
         do_sample: bool,
@@ -31,8 +33,10 @@ class TokenGenerator(Protocol):
             Prompt token ids, shape (B, T).
         attention_mask : torch.Tensor
             Prompt attention mask, shape (B, T).
-        pixel_values : torch.Tensor
-            Preprocessed images, shape (B, C, H, W).
+        pixel_values : torch.Tensor | None
+            Preprocessed images, shape (B, C, H, W); None when ``encoder_outputs`` is given.
+        encoder_outputs : BaseModelOutput | None
+            Encoded prompts and images, which the model then does not encode itself.
         max_new_tokens : int
             Maximum number of generated tokens.
         num_beams : int

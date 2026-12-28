@@ -11,10 +11,31 @@ Needs InferenceEngine 0.7.0.
 
 ### Changed
 
+- **Breaking:** inputs that gave wrong detections without a message now raise.
+
+  | Input | Before | After |
+  | ----- | ------ | ----- |
+  | `Prompt.from_class_names(("a", "b", "a", "c"))` | the repeated name was dropped, shifting the class ids after it | `ValueError` |
+  | `Prompt.from_class_names("dog")`, `Prompt.from_texts({"car": "suv"})` | one query per character | `TypeError` |
+  | `VisualReference` with a NaN box or a box without area | embedded an arbitrary patch | `ValueError` |
+  | `DetectionResult` with a confidence that is NaN or outside `[0, 1]` | accepted | `ValueError` |
+  | A model predicting NaN, such as after an overflow in `float16` | an image without detections | `FloatingPointError` |
+
+- The `ultralytics` extra needs Ultralytics 8.4.163.
+- Florence-2 encodes the images once per mini-batch instead of once per query; boxes are unchanged.
+- `DetectionResult.non_maximum_suppression` runs in `torchvision` instead of on an N x N matrix of overlaps; it keeps the
+  same boxes.
 - The presets write out `fixed_batch_size`, the Core ML option InferenceEngine 0.7.0 adds, at its default of null.
 
 ### Fixed
 
+- YOLO-World and YOLOE returned boxes of the rotated image for images with an EXIF orientation, such as photos of phones,
+  and embedded the wrong region of such reference images. Boxes refer to the pixels of the given image, as with every
+  other backend.
+- YOLOE kept the queries of the previous prompt when only their order or their reference images changed, and so reported
+  wrong classes, with Ultralytics 8.4.80 and some later versions, which are no longer accepted.
+- Grounding DINO failed with `selected index k out of range` on very elongated images.
+- `examples/detect_directory.py` opened every image of the directory at once and failed with `Too many open files`.
 - The hint shown without Ultralytics installs with `uv` from the index of these packages, since `pip` can take packages of
   the same names from PyPI, and names the CLIP that `uv` takes from GitHub only when it is named.
 
