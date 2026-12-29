@@ -124,7 +124,8 @@ class OpenVocabularyDetector(ABC):
         Parameters
         ----------
         images : Sequence[Image.Image]
-            Input images of arbitrary size and mode.
+            Input images of arbitrary size and mode. A sequence that reads an image when asked for it is asked once per
+            image, or twice if ``IS_BATCH_PADDED``, which needs every size first.
         prompt : Prompt
             Classes to detect.
 
@@ -141,22 +142,33 @@ class OpenVocabularyDetector(ABC):
         if not images:
             raise ValueError("images must contain at least one image.")
         prompt.check_kinds(self.supported_prompt_kinds, type(self).__name__)
-        image_sizes: list[ImageSize] = [ImageSize.from_image(image) for image in images]
+        # Another sequence may read an image each time it is asked for one; its images are checked by mini-batch.
+        if isinstance(images, list | tuple):
+            self._check_pixels(images)
         results: dict[int, DetectionResult] = {}
-        for indices in self._mini_batches(image_sizes):
-            mini_batch: list[Image.Image] = [self._to_rgb(images[index]) for index in indices]
-            results.update(zip(indices, self._detect_mini_batch(mini_batch, prompt), strict=True))
+        for indices in self._mini_batches(images):
+            mini_batch: list[Image.Image] = [images[index] for index in indices]
+            self._check_pixels(mini_batch)
+            detections: list[DetectionResult] = self._detect_mini_batch(
+                [self._to_rgb(image) for image in mini_batch], prompt
+            )
+            results.update(zip(indices, detections, strict=True))
         return [results[index] for index in range(len(images))]
 
-    def _mini_batches(self, image_sizes: Sequence[ImageSize]) -> Iterator[Sequence[int]]:
+    @staticmethod
+    def _check_pixels(images: Sequence[Image.Image]) -> None:
+        for image in images:
+            ImageSize.from_image(image)  # raises a ValueError for an image without pixels
+
+    def _mini_batches(self, images: Sequence[Image.Image]) -> Iterator[Sequence[int]]:
         """
         Split images into mini-batches of at most ``settings.execution.batch_size``, by their indices.
         """
-        groups: Iterable[Sequence[int]] = [range(len(image_sizes))]
+        groups: Iterable[Sequence[int]] = [range(len(images))]
         if self.IS_BATCH_PADDED:
             indices_by_size: dict[ImageSize, list[int]] = {}
-            for index, image_size in enumerate(image_sizes):
-                indices_by_size.setdefault(image_size, []).append(index)
+            for index, image in enumerate(images):
+                indices_by_size.setdefault(ImageSize.from_image(image), []).append(index)
             groups = indices_by_size.values()
         batch_size: int = self.settings.execution.batch_size
         for group in groups:

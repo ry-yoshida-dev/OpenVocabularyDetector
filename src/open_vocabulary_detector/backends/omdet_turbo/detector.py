@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from threading import Lock
 from typing import ClassVar, override
 
 import torch
@@ -14,6 +13,7 @@ from ...prompt import Prompt
 from ...results import DetectionResult
 from ..backend import DetectorBackend
 from ..clip_text_tokenizer import ClipTextTokenizer
+from ..prompt_lock import PromptLock
 
 
 @dataclass(eq=False, kw_only=True)
@@ -46,7 +46,7 @@ class OmDetTurboDetector(OpenVocabularyDetector):
     _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
     _class_tokens: BatchEncoding = field(default_factory=BatchEncoding, init=False, repr=False)
     _task_tokens: BatchEncoding = field(default_factory=BatchEncoding, init=False, repr=False)
-    _prompt_lock: Lock = field(default_factory=Lock, init=False, repr=False)
+    _prompt_lock: PromptLock = field(default_factory=PromptLock, init=False, repr=False)
 
     def _activate(self, prompt: Prompt) -> None:
         if self._active_prompt != prompt:

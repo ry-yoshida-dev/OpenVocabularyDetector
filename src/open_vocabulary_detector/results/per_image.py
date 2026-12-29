@@ -329,7 +329,7 @@ class DetectionResult:
         # torchvision moves the groups apart by the largest coordinate, which only separates boxes without negative ones.
         kept: torch.Tensor = batched_nms(
             torch.from_numpy(xyxy - xyxy.min(initial=0.0)),
-            torch.from_numpy(self.confidences[order]),
+            torch.from_numpy(self.confidences[order].astype(np.float64)),
             torch.from_numpy(group_ids[order]),
             iou_threshold,
         )

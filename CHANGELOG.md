@@ -7,6 +7,17 @@ the API.
 
 ## [Unreleased]
 
+### Fixed
+
+- `DetectionResult.non_maximum_suppression` failed on confidences in `float16` or `float32`, since 0.5.0.
+- Detectors of OmDet-Turbo, and those of YOLO-World and YOLOE before their first detection, could not be copied with
+  `copy.deepcopy` or pickled, since 0.5.0.
+- Grounding DINO gave other detections since 0.5.0 for images about 28 to 40 times as long as wide, which were padded
+  although the model takes them as they are.
+- `Prompt.from_class_names` takes generators and other iterables again, which 0.5.0 refused.
+- `detect_images` reads each image of a sequence that loads them on access once again; 0.5.0 read them twice. Grounding
+  DINO, YOLO-World and YOLOE still read them twice, since they need every size to form mini-batches.
+
 ## [0.5.0] - 2026-12-29
 
 ### Changed

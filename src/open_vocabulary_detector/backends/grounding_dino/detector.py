@@ -120,7 +120,10 @@ class GroundingDinoDetector(OpenVocabularyDetector):
         """
         height, width = pixel_mask.shape[-2:]
         query_count: int = self.model.config.num_queries
-        if (height // self.FINEST_FEATURE_STRIDE) * (width // self.FINEST_FEATURE_STRIDE) >= query_count:
+        strides: list[int] = [
+            self.FINEST_FEATURE_STRIDE << level for level in range(self.model.config.num_feature_levels)
+        ]
+        if sum(math.ceil(height / stride) * math.ceil(width / stride) for stride in strides) >= query_count:
             return pixel_values, pixel_mask
         side: int = math.ceil(math.sqrt(query_count)) * self.FINEST_FEATURE_STRIDE
         padding: tuple[int, int, int, int] = (0, max(side - width, 0), 0, max(side - height, 0))
