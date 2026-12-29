@@ -7,10 +7,10 @@ the API.
 
 ## [Unreleased]
 
-Needs InferenceEngine 0.7.0.
-
 ### Changed
 
+- Needs DictConfigHandler 0.3.1, ImageContainer 0.5.1, ImageTools 0.3.0, InferenceEngine 0.8.0, ModelDownloader 0.6.0 and ModelLoader 0.2.0.
+- The presets list `fixed_batch_size` of the Core ML settings.
 - **Breaking:** inputs that gave wrong detections without a message now raise.
 
   | Input | Before | After |
@@ -33,7 +33,6 @@ Needs InferenceEngine 0.7.0.
 - Florence-2 encodes the images once per mini-batch instead of once per query; boxes are unchanged.
 - `DetectionResult.non_maximum_suppression` runs in `torchvision` instead of on an N x N matrix of overlaps; it keeps the
   same boxes.
-- The presets write out `fixed_batch_size`, the Core ML option InferenceEngine 0.7.0 adds, at its default of null.
 
 ### Fixed
 
