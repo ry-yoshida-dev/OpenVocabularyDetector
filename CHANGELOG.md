@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-29
+
 ### Fixed
 
 - `DetectionResult.non_maximum_suppression` failed on confidences in `float16` or `float32`, since 0.5.0.
