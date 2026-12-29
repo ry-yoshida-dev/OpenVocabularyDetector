@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Changed
 
 - Needs DictConfigHandler 0.3.1, ImageContainer 0.5.1, ImageTools 0.3.0, InferenceEngine 0.8.0, ModelDownloader 0.6.0 and ModelLoader 0.2.0.
