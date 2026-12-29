@@ -14,6 +14,7 @@ Each backend implements `CheckpointLoader` in its `checkpoint_loader.py`, next t
 | [checkpoint_loader.py](./checkpoint_loader.py) | `CheckpointLoader`, what every backend implements to turn a checkpoint into its detector. |
 | [transformers_checkpoint_loader.py](./transformers_checkpoint_loader.py) | `TransformersCheckpointLoader`, the shared steps for checkpoints of Hugging Face `transformers`. |
 | [clip_text_tokenizer.py](./clip_text_tokenizer.py) | `ClipTextTokenizer`, the text queries of the CLIP text encoders of OWL-ViT, OWLv2 and OmDet-Turbo. |
+| [prompt_lock.py](./prompt_lock.py) | `PromptLock`, which the detectors whose model holds one prompt at a time run their mini-batches under. |
 | [grounding_dino/](./grounding_dino/README.md) | Grounding DINO and MM-Grounding-DINO (also LLMDet); text queries. |
 | [owl_vit/](./owl_vit/README.md) | OWL-ViT and OWLv2; text and visual queries, also mixed. |
 | [omdet_turbo/](./omdet_turbo/README.md) | OmDet-Turbo; text queries. |

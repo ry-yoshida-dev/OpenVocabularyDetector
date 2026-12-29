@@ -1,3 +1,4 @@
+import copy
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -115,3 +116,11 @@ def test_threads_with_different_prompts_share_a_detector(detector: OpenVocabular
     for index, result in enumerate(results):
         np.testing.assert_allclose(result.confidences, expected[index % len(prompts)].confidences, atol=1e-5)
         assert result.query_ids.tolist() == expected[index % len(prompts)].query_ids.tolist()
+
+
+def test_a_copied_detector_gives_the_same_detections(detector: OpenVocabularyDetector) -> None:
+    prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
+    expected: DetectionResult = detector.detect(IMAGES[0], prompt)
+    result: DetectionResult = copy.deepcopy(detector).detect(IMAGES[0], prompt)
+    np.testing.assert_allclose(result.confidences, expected.confidences, atol=1e-5)
+    np.testing.assert_allclose(result.xyxy, expected.xyxy, atol=1e-3)
