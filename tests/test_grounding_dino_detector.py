@@ -25,6 +25,8 @@ RANDOM: np.random.Generator = np.random.default_rng(7)
 IMAGES: list[Image.Image] = [
     Image.fromarray(RANDOM.integers(0, 256, (60, 80, 3), dtype=np.uint8)),
     Image.fromarray(RANDOM.integers(0, 256, (90, 50, 3), dtype=np.uint8)),
+    # Narrow, but with enough feature positions for the queries of the model.
+    Image.fromarray(RANDOM.integers(0, 256, (24, 96, 3), dtype=np.uint8)),
 ]
 PROMPT: Prompt = Prompt.from_texts({"cone": ("traffic cone",), "pet": ("cat", "dog")})
 

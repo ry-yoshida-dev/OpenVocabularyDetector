@@ -126,8 +126,13 @@ def test_repeated_class_names_are_rejected_instead_of_shifting_the_class_ids() -
         Prompt.from_class_names(("person", "dog", "person", "cat"))
 
 
+def test_class_names_are_taken_from_any_iterable() -> None:
+    names: tuple[str, ...] = ("person", "dog")
+    assert Prompt.from_class_names(name for name in names) == Prompt.from_class_names(names)
+
+
 def test_bare_strings_are_not_read_as_one_query_per_character() -> None:
-    with pytest.raises(TypeError, match="sequence of strings"):
+    with pytest.raises(TypeError, match="must be several strings"):
         Prompt.from_class_names("dog")
     with pytest.raises(TypeError, match="phrases of 'car' must be a sequence"):
         Prompt.from_texts({"car": "suv"})

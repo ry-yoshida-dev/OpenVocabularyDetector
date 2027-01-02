@@ -1,7 +1,6 @@
 from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from threading import Lock
 from typing import ClassVar, override
 
 import numpy as np
@@ -16,6 +15,7 @@ from ultralytics.engine.results import Results
 from ...detector import OpenVocabularyDetector
 from ...prompt import Prompt
 from ...results import DetectionResult
+from ..prompt_lock import PromptLock
 
 
 @dataclass(eq=False, kw_only=True)
@@ -45,7 +45,7 @@ class UltralyticsDetector[ModelT: Model](OpenVocabularyDetector):
     model: ModelT
     placement: TorchDevicePlacement
     _active_prompt: Prompt | None = field(default=None, init=False, repr=False)
-    _prompt_lock: Lock = field(default_factory=Lock, init=False, repr=False)
+    _prompt_lock: PromptLock = field(default_factory=PromptLock, init=False, repr=False)
 
     @abstractmethod
     def _apply_prompt(self, prompt: Prompt) -> None:

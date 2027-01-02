@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import ClassVar
+from typing import ClassVar, overload
 
 import numpy as np
 import pytest
@@ -109,6 +109,38 @@ def test_image_without_pixels_is_rejected_before_inference() -> None:
     with pytest.raises(ValueError, match=r"must be positive. got \(0, 5\)"):
         detector.detect_images(images, Prompt.from_class_names(("cat", "dog")))
     assert detector.mini_batch_sizes == []
+
+
+class LazyImages(Sequence[Image.Image]):
+    """Makes an image each time it is asked for one, as a dataset reads files."""
+
+    def __init__(self, widths: Sequence[int]) -> None:
+        self.widths: Sequence[int] = widths
+        self.read_widths: list[int] = []
+
+    @overload
+    def __getitem__(self, index: int) -> Image.Image: ...
+    @overload
+    def __getitem__(self, index: slice) -> "LazyImages": ...
+    def __getitem__(self, index: int | slice) -> "Image.Image | LazyImages":
+        if isinstance(index, slice):
+            return LazyImages(self.widths[index])
+        self.read_widths.append(self.widths[index])
+        return Image.new("RGB", (self.widths[index], 8))
+
+    def __len__(self) -> int:
+        return len(self.widths)
+
+
+def test_images_of_a_lazy_sequence_are_read_once_and_checked_by_mini_batch() -> None:
+    detector: StubDetector = StubDetector(license=License.MIT, settings=build_settings())
+    prompt: Prompt = Prompt.from_class_names(("cat", "dog"))
+    images: LazyImages = LazyImages((10, 11, 12))
+    results: list[DetectionResult] = detector.detect_images(images, prompt)
+    assert images.read_widths == [10, 11, 12]
+    assert [result.image_size.width for result in results] == [10, 11, 12]
+    with pytest.raises(ValueError, match=r"must be positive. got \(0, 8\)"):
+        detector.detect_images(LazyImages((10, 0)), prompt)
 
 
 def test_images_are_converted_to_rgb() -> None:

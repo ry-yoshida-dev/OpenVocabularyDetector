@@ -1,3 +1,5 @@
+import dataclasses
+
 import numpy as np
 import pytest
 from geometry import BboxCalculator, Box2DFormat, Boxes2D
@@ -130,6 +132,14 @@ def test_non_maximum_suppression_is_greedy_and_keeps_the_order_of_equal_confiden
     assert 0 < len(kept) < count
     np.testing.assert_array_equal(kept.xyxy, expected.xyxy)
     np.testing.assert_array_equal(kept.query_ids, expected.query_ids)
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32])
+def test_non_maximum_suppression_takes_confidences_of_lower_precision(dtype: type[np.floating]) -> None:
+    result: DetectionResult = build_result()
+    reduced: DetectionResult = dataclasses.replace(result, confidences=result.confidences.astype(dtype))
+    kept: DetectionResult = reduced.non_maximum_suppression(0.5)
+    np.testing.assert_array_equal(kept.xyxy, result.non_maximum_suppression(0.5).xyxy)
 
 
 def test_boxes_over_the_edge_do_not_suppress_those_of_other_classes() -> None:

@@ -1,4 +1,4 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import InitVar, dataclass, field
 
 import numpy as np
@@ -95,14 +95,14 @@ class Prompt:
         return cls({class_name: tuple(TextQuery(text) for text in texts) for class_name, texts in class_texts.items()})
 
     @classmethod
-    def from_class_names(cls, class_names: Sequence[str]) -> "Prompt":
+    def from_class_names(cls, class_names: Iterable[str]) -> "Prompt":
         """
         Build a prompt querying every class by its own name.
 
         Parameters
         ----------
-        class_names : Sequence[str]
-            Class names in class-id order, e.g. ``("person", "dog")``.
+        class_names : Iterable[str]
+            Class names in class-id order, e.g. ``("person", "dog")`` or the lines of a file.
 
         Raises
         ------
@@ -117,10 +117,11 @@ class Prompt:
             One ``TextQuery`` per class, reading the class name.
         """
         if isinstance(class_names, str):
-            raise TypeError(f"class_names must be a sequence of strings. got {class_names!r}")
-        if len(set(class_names)) != len(class_names):
-            raise ValueError(f"class names must be unique. got {list(class_names)}")
-        return cls.from_texts({class_name: (class_name,) for class_name in class_names})
+            raise TypeError(f"class_names must be several strings. got the string {class_names!r}")
+        names: list[str] = list(class_names)
+        if len(set(names)) != len(names):
+            raise ValueError(f"class names must be unique. got {names}")
+        return cls.from_texts({name: (name,) for name in names})
 
     @property
     def kinds(self) -> frozenset[PromptKind]:
